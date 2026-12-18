@@ -22,9 +22,12 @@ a{color:#8ab4ff}
 <style>
 #top{position:fixed;inset:0 0 auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:6px;padding:8px;z-index:5;background:linear-gradient(#0b0d10f2 70%,#0b0d1000)}
 #top select{width:100%}
+#segr{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto;gap:6px}
+#segr select{width:100%}
+#carab{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:var(--ink);background:#1a1f26;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px}
 #ar{grid-column:1/-1;background:var(--acc);border-color:var(--acc);font-weight:700;font-size:16px;min-height:48px}
 body.slam #ar{display:none}
-#set{position:fixed;inset:118px 8px auto;z-index:14;background:#12161cf7;border:1px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:10px;max-height:calc(100dvh - 150px);overflow-y:auto;touch-action:pan-y}
+#set{position:fixed;inset:172px 8px auto;z-index:14;background:#12161cf7;border:1px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:10px;max-height:calc(100dvh - 150px);overflow-y:auto;touch-action:pan-y}
 body.slam #set{top:64px;max-height:calc(100dvh - 90px)}
 #set .r{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 #set .r>span{width:62px;color:var(--dim);font-size:13px}
@@ -47,7 +50,10 @@ body.slam #set{top:64px;max-height:calc(100dvh - 90px)}
 .rec.live{border-radius:18px}
 #side{display:flex;flex-direction:column;gap:8px}
 #side button{width:56px;min-height:48px;padding:0}
-#msg{position:fixed;left:50%;top:124px;transform:translateX(-50%);z-index:60;background:#000e;border:1px solid var(--line);padding:10px 14px;border-radius:10px;font-size:15px;width:max-content;max-width:92vw;display:none;text-align:center}
+#gan{position:fixed;left:50%;bottom:196px;transform:translateX(-50%);z-index:13;min-height:46px;font-weight:700;background:#ffcc00;color:#000;border-color:#ffcc00}
+body.slam #gan{bottom:268px}
+#gan.on{background:#4cd964;border-color:#4cd964}
+#msg{position:fixed;left:50%;top:178px;transform:translateX(-50%);z-index:60;background:#000e;border:1px solid var(--line);padding:10px 14px;border-radius:10px;font-size:15px;width:max-content;max-width:92vw;display:none;text-align:center}
 #zoom{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);z-index:13;display:flex;gap:6px;padding:4px;border-radius:24px;background:#0008}
 body.slam #zoom{bottom:182px}
 #zoom button{min-height:40px;min-width:46px;padding:0 8px;border-radius:20px;background:#0000;border:0;font-weight:700;font-size:14px}
@@ -66,6 +72,7 @@ body.slam #zoom{bottom:182px}
   <select id="esc" aria-label="Escena"></select>
   <select id="preset" aria-label="Posición inicial"></select>
   <button id="setb">Ajustes</button>
+  <div id="segr"><select id="seg" aria-label="Seguimiento"></select><select id="pto" aria-label="Punto a seguir"></select><a id="carab" href="cara.html">Cara</a></div>
   <button id="ar">Caminar con el celular</button>
 </div>
 
@@ -85,6 +92,7 @@ body.slam #zoom{bottom:182px}
 
 <div id="msg"></div>
 <div id="zoom" aria-label="Zoom"></div><div id="zbadge"></div>
+<button id="gan" hidden>Enganchar</button>
 
 <style>
 #cv8,#slamcv{position:fixed;right:10px;top:64px;width:90px;height:160px;border:2px solid #fff6;border-radius:8px;z-index:12;display:none;background:#000}
@@ -164,7 +172,7 @@ body.slam #bot,body.slam #hud{display:none}
 </div>
 
 <script type="application/json" id="escenas">
-{"estacionamiento":{"nombre":"Estacionamiento de noche","duracion":15,"cielo":"#10131a","objetos":[{"t":"caja","c":[0,4,-0.05],"s":[40,50,0.1],"col":"#47474d"},{"t":"caja","c":[-10.5,0.5,0.005],"s":[0.12,5.5,0.01],"col":"#d9d9d9"},{"t":"caja","c":[-7.5,0.5,0.005],"s":[0.12,5.5,0.01],"col":"#d9d9d9"},{"t":"caja","c":[-4.5,0.5,0.005],"s":[0.12,5.5,0.01],"col":"#d9d9d9"},{"t":"caja","c":[-1.5,0.5,0.005],"s":[0.12,5.5,0.01],"col":"#d9d9d9"},{"t":"caja","c":[1.5,0.5,0.005],"s":[0.12,5.5,0.01],"col":"#d9d9d9"},{"t":"caja","c":[4.5,0.5,0.005],"s":[0.12,5.5,0.01],"col":"#d9d9d9"},{"t":"caja","c":[7.5,0.5,0.005],"s":[0.12,5.5,0.01],"col":"#d9d9d9"},{"t":"caja","c":[0,-6,2.5],"s":[40,0.4,5],"col":"#66666b"},{"t":"caja","c":[-6,26,5],"s":[14,6,10],"col":"#55555c"},{"t":"caja","c":[9,30,6],"s":[10,6,12],"col":"#4d4d55"},{"t":"caja","c":[-6.5,9,2],"s":[0.5,0.5,4],"col":"#808085"},{"t":"caja","c":[6.5,9,2],"s":[0.5,0.5,4],"col":"#808085"},{"t":"caja","c":[0,0.5,0.65],"s":[1.9,4.4,0.75],"col":"#9e9ea8"},{"t":"caja","c":[0,0.3,1.3],"s":[1.7,2.3,0.6],"col":"#737885"},{"t":"cil","c":[-0.95,-0.9,0.35],"r":0.35,"h":0.3,"col":"#1f1f1f","eje":"x"},{"t":"cil","c":[-0.95,1.9,0.35],"r":0.35,"h":0.3,"col":"#1f1f1f","eje":"x"},{"t":"cil","c":[0.95,-0.9,0.35],"r":0.35,"h":0.3,"col":"#1f1f1f","eje":"x"},{"t":"cil","c":[0.95,1.9,0.35],"r":0.35,"h":0.3,"col":"#1f1f1f","eje":"x"},{"t":"caja","c":[-6,0.5,0.7],"s":[1.9,4.4,1.2],"col":"#5c5c66"},{"t":"caja","c":[6,0.5,0.7],"s":[1.9,4.4,1.2],"col":"#66615c"},{"t":"cil","c":[2.6,4.5,3],"r":0.09,"h":6,"col":"#404045","eje":"z"},{"t":"caja","c":[1.9,4.5,5.95],"s":[1.4,0.12,0.12],"col":"#404045"},{"t":"caja","c":[1.3,4.5,5.85],"s":[0.6,0.3,0.1],"col":"#fff0b0","luz":true},{"t":"esf","c":[2.35,4.5,4.6],"r":0.18,"col":"#141418"},{"t":"esf","c":[2.24,4.39,4.54],"r":0.055,"col":"#ff3030","luz":true}],"luces":[{"c":[1.3,4.5,5.7],"col":"#ffe2a8","i":18}],"personas":[{"col":"#8c2e2e","ruta":[{"t":0,"p":[-1.6,17]},{"t":11,"p":[-1.6,1.2]}],"mira":[2.35,4.5]}],"posiciones":[{"nombre":"Libre","p":[-3,-6,1.6],"l":[0,8,1.5],"mm":24},{"nombre":"General con auto","p":[-3.4,-4.2,0.9],"l":[0.2,12,2.6],"mm":18},{"nombre":"Ras del suelo","p":[-4.8,13,0.35],"l":[-1.6,13.6,0.55],"mm":24},{"nombre":"Domo","p":[0.15,2.1,3.9],"l":[2.35,4.5,4.9],"mm":85},{"nombre":"Cenital","p":[-0.4,3,14],"l":[-0.4,3.01,0],"mm":35},{"nombre":"Llegada al auto","p":[-3.4,-2.6,1.6],"l":[-1.6,1.4,1.4],"mm":24}]},"salamonitoreo":{"nombre":"Sala de monitoreo","duracion":12,"cielo":"#0a0c12","objetos":[{"t":"caja","c":[0,0,-0.05],"s":[9,7,0.1],"col":"#3a3d44"},{"t":"caja","c":[0,3.55,1.5],"s":[9,0.1,3],"col":"#5a5f6a"},{"t":"caja","c":[-4.55,0,1.5],"s":[0.1,7,3],"col":"#5a5f6a"},{"t":"caja","c":[4.55,0,1.5],"s":[0.1,7,3],"col":"#5a5f6a"},{"t":"caja","c":[-2.75,-3.55,1.5],"s":[3.5,0.1,3],"col":"#5a5f6a"},{"t":"caja","c":[2.75,-3.55,1.5],"s":[3.5,0.1,3],"col":"#5a5f6a"},{"t":"caja","c":[0,-3.55,2.6],"s":[2,0.1,0.8],"col":"#5a5f6a"},{"t":"caja","c":[-2.7,3.45,1.3],"s":[1.6,0.06,0.9],"col":"#3fa7c9","luz":true},{"t":"caja","c":[-2.7,3.45,2.3],"s":[1.6,0.06,0.9],"col":"#2f6fd0","luz":true},{"t":"caja","c":[-0.9,3.45,1.3],"s":[1.6,0.06,0.9],"col":"#2f6fd0","luz":true},{"t":"caja","c":[-0.9,3.45,2.3],"s":[1.6,0.06,0.9],"col":"#3fa7c9","luz":true},{"t":"caja","c":[0.9,3.45,1.3],"s":[1.6,0.06,0.9],"col":"#3fa7c9","luz":true},{"t":"caja","c":[0.9,3.45,2.3],"s":[1.6,0.06,0.9],"col":"#2f6fd0","luz":true},{"t":"caja","c":[2.7,3.45,1.3],"s":[1.6,0.06,0.9],"col":"#2f6fd0","luz":true},{"t":"caja","c":[2.7,3.45,2.3],"s":[1.6,0.06,0.9],"col":"#3fa7c9","luz":true},{"t":"caja","c":[-2,1,0.37],"s":[2.2,0.9,0.75],"col":"#2b2e35"},{"t":"caja","c":[-2.4,1.2,1.0],"s":[0.6,0.05,0.38],"col":"#9fd0ff","luz":true},{"t":"caja","c":[-1.6,1.2,1.0],"s":[0.6,0.05,0.38],"col":"#9fd0ff","luz":true},{"t":"caja","c":[-2,0.1,0.25],"s":[0.5,0.5,0.5],"col":"#22242a"},{"t":"caja","c":[-2,-0.15,0.7],"s":[0.5,0.08,0.5],"col":"#22242a"},{"t":"caja","c":[2,1,0.37],"s":[2.2,0.9,0.75],"col":"#2b2e35"},{"t":"caja","c":[1.6,1.2,1.0],"s":[0.6,0.05,0.38],"col":"#9fd0ff","luz":true},{"t":"caja","c":[2.4,1.2,1.0],"s":[0.6,0.05,0.38],"col":"#9fd0ff","luz":true},{"t":"caja","c":[2,0.1,0.25],"s":[0.5,0.5,0.5],"col":"#22242a"},{"t":"caja","c":[2,-0.15,0.7],"s":[0.5,0.08,0.5],"col":"#22242a"}],"luces":[{"c":[0,2.6,2.6],"col":"#7fb4ff","i":10},{"c":[0,-1.5,2.8],"col":"#ffe2c0","i":6}],"personas":[{"col":"#1f3a5f","ruta":[{"t":0,"p":[0,-5]},{"t":4,"p":[0,-1.2]},{"t":7,"p":[-2,-0.6]}],"mira":[-2,3.5]},{"col":"#444a55","ruta":[{"t":0,"p":[2,-0.6]}],"mira":[2,3.5]}],"posiciones":[{"nombre":"Entrada","p":[0.8,-3,1.6],"l":[0,3.5,1.6],"mm":24},{"nombre":"Sobre el hombro","p":[3.2,-1.8,1.6],"l":[0.5,3.4,1.7],"mm":35},{"nombre":"Pared de pantallas","p":[0,-0.5,1.1],"l":[0,3.4,1.9],"mm":18},{"nombre":"Cenital","p":[0,0,8],"l":[0,0.01,0],"mm":24}]}}
+{"estacionamiento":{"nombre":"Estacionamiento de noche","duracion":15,"cielo":"#10131a","objetos":[{"t":"caja","c":[0,4,-0.05],"s":[40,50,0.1],"col":"#47474d"},{"t":"caja","c":[-10.5,0.5,0.005],"s":[0.12,5.5,0.01],"col":"#d9d9d9"},{"t":"caja","c":[-7.5,0.5,0.005],"s":[0.12,5.5,0.01],"col":"#d9d9d9"},{"t":"caja","c":[-4.5,0.5,0.005],"s":[0.12,5.5,0.01],"col":"#d9d9d9"},{"t":"caja","c":[-1.5,0.5,0.005],"s":[0.12,5.5,0.01],"col":"#d9d9d9"},{"t":"caja","c":[1.5,0.5,0.005],"s":[0.12,5.5,0.01],"col":"#d9d9d9"},{"t":"caja","c":[4.5,0.5,0.005],"s":[0.12,5.5,0.01],"col":"#d9d9d9"},{"t":"caja","c":[7.5,0.5,0.005],"s":[0.12,5.5,0.01],"col":"#d9d9d9"},{"t":"caja","c":[0,-6,2.5],"s":[40,0.4,5],"col":"#66666b"},{"t":"caja","c":[-6,26,5],"s":[14,6,10],"col":"#55555c"},{"t":"caja","c":[9,30,6],"s":[10,6,12],"col":"#4d4d55"},{"t":"caja","c":[-6.5,9,2],"s":[0.5,0.5,4],"col":"#808085"},{"t":"caja","c":[6.5,9,2],"s":[0.5,0.5,4],"col":"#808085"},{"t":"caja","c":[0,0.5,0.65],"s":[1.9,4.4,0.75],"col":"#9e9ea8"},{"t":"caja","c":[0,0.3,1.3],"s":[1.7,2.3,0.6],"col":"#737885"},{"t":"cil","c":[-0.95,-0.9,0.35],"r":0.35,"h":0.3,"col":"#1f1f1f","eje":"x"},{"t":"cil","c":[-0.95,1.9,0.35],"r":0.35,"h":0.3,"col":"#1f1f1f","eje":"x"},{"t":"cil","c":[0.95,-0.9,0.35],"r":0.35,"h":0.3,"col":"#1f1f1f","eje":"x"},{"t":"cil","c":[0.95,1.9,0.35],"r":0.35,"h":0.3,"col":"#1f1f1f","eje":"x"},{"t":"caja","c":[-6,0.5,0.7],"s":[1.9,4.4,1.2],"col":"#5c5c66"},{"t":"caja","c":[6,0.5,0.7],"s":[1.9,4.4,1.2],"col":"#66615c"},{"t":"cil","c":[2.6,4.5,3],"r":0.09,"h":6,"col":"#404045","eje":"z"},{"t":"caja","c":[1.9,4.5,5.95],"s":[1.4,0.12,0.12],"col":"#404045"},{"t":"caja","c":[1.3,4.5,5.85],"s":[0.6,0.3,0.1],"col":"#fff0b0","luz":true},{"t":"esf","c":[2.35,4.5,4.6],"r":0.18,"col":"#141418"},{"t":"esf","c":[2.24,4.39,4.54],"r":0.055,"col":"#ff3030","luz":true}],"luces":[{"c":[1.3,4.5,5.7],"col":"#ffe2a8","i":18}],"personas":[{"col":"#8c2e2e","ruta":[{"t":0,"p":[-1.6,17]},{"t":11,"p":[-1.6,1.2]}],"mira":[2.35,4.5]}],"posiciones":[{"nombre":"Libre","p":[-3,-6,1.6],"l":[0,8,1.5],"mm":24},{"nombre":"General con auto","p":[-3.4,-4.2,0.9],"l":[0.2,12,2.6],"mm":18},{"nombre":"Ras del suelo","p":[-4.8,13,0.35],"l":[-1.6,13.6,0.55],"mm":24},{"nombre":"Domo","p":[0.15,2.1,3.9],"l":[2.35,4.5,4.9],"mm":85},{"nombre":"Cenital","p":[-0.4,3,14],"l":[-0.4,3.01,0],"mm":35},{"nombre":"Llegada al auto","p":[-3.4,-2.6,1.6],"l":[-1.6,1.4,1.4],"mm":24}]},"salamonitoreo":{"nombre":"Sala de monitoreo","duracion":12,"cielo":"#0a0c12","objetos":[{"t":"caja","c":[0,0,-0.05],"s":[9,7,0.1],"col":"#3a3d44"},{"t":"caja","c":[0,3.55,1.5],"s":[9,0.1,3],"col":"#5a5f6a"},{"t":"caja","c":[-4.55,0,1.5],"s":[0.1,7,3],"col":"#5a5f6a"},{"t":"caja","c":[4.55,0,1.5],"s":[0.1,7,3],"col":"#5a5f6a"},{"t":"caja","c":[-2.75,-3.55,1.5],"s":[3.5,0.1,3],"col":"#5a5f6a"},{"t":"caja","c":[2.75,-3.55,1.5],"s":[3.5,0.1,3],"col":"#5a5f6a"},{"t":"caja","c":[0,-3.55,2.6],"s":[2,0.1,0.8],"col":"#5a5f6a"},{"t":"caja","c":[-2.7,3.45,1.3],"s":[1.6,0.06,0.9],"col":"#3fa7c9","luz":true},{"t":"caja","c":[-2.7,3.45,2.3],"s":[1.6,0.06,0.9],"col":"#2f6fd0","luz":true},{"t":"caja","c":[-0.9,3.45,1.3],"s":[1.6,0.06,0.9],"col":"#2f6fd0","luz":true},{"t":"caja","c":[-0.9,3.45,2.3],"s":[1.6,0.06,0.9],"col":"#3fa7c9","luz":true},{"t":"caja","c":[0.9,3.45,1.3],"s":[1.6,0.06,0.9],"col":"#3fa7c9","luz":true},{"t":"caja","c":[0.9,3.45,2.3],"s":[1.6,0.06,0.9],"col":"#2f6fd0","luz":true},{"t":"caja","c":[2.7,3.45,1.3],"s":[1.6,0.06,0.9],"col":"#2f6fd0","luz":true},{"t":"caja","c":[2.7,3.45,2.3],"s":[1.6,0.06,0.9],"col":"#3fa7c9","luz":true},{"t":"caja","c":[-2,1,0.37],"s":[2.2,0.9,0.75],"col":"#2b2e35"},{"t":"caja","c":[-2.4,1.2,1.0],"s":[0.6,0.05,0.38],"col":"#9fd0ff","luz":true},{"t":"caja","c":[-1.6,1.2,1.0],"s":[0.6,0.05,0.38],"col":"#9fd0ff","luz":true},{"t":"caja","c":[-2,0.1,0.25],"s":[0.5,0.5,0.5],"col":"#22242a"},{"t":"caja","c":[-2,-0.15,0.7],"s":[0.5,0.08,0.5],"col":"#22242a"},{"t":"caja","c":[2,1,0.37],"s":[2.2,0.9,0.75],"col":"#2b2e35"},{"t":"caja","c":[1.6,1.2,1.0],"s":[0.6,0.05,0.38],"col":"#9fd0ff","luz":true},{"t":"caja","c":[2.4,1.2,1.0],"s":[0.6,0.05,0.38],"col":"#9fd0ff","luz":true},{"t":"caja","c":[2,0.1,0.25],"s":[0.5,0.5,0.5],"col":"#22242a"},{"t":"caja","c":[2,-0.15,0.7],"s":[0.5,0.08,0.5],"col":"#22242a"}],"luces":[{"c":[0,2.6,2.6],"col":"#7fb4ff","i":10},{"c":[0,-1.5,2.8],"col":"#ffe2c0","i":6}],"personas":[{"col":"#1f3a5f","ruta":[{"t":0,"p":[0,-5]},{"t":4,"p":[0,-1.2]},{"t":7,"p":[-2,-0.6]}],"mira":[-2,3.5]},{"col":"#444a55","ruta":[{"t":0,"p":[2,-0.6]}],"mira":[2,3.5]}],"posiciones":[{"nombre":"Entrada","p":[0.8,-3,1.6],"l":[0,3.5,1.6],"mm":24},{"nombre":"Sobre el hombro","p":[3.2,-1.8,1.6],"l":[0.5,3.4,1.7],"mm":35},{"nombre":"Pared de pantallas","p":[0,-0.5,1.1],"l":[0,3.4,1.9],"mm":18},{"nombre":"Cenital","p":[0,0,8],"l":[0,0.01,0],"mm":24}]},"ruta":{"nombre":"Ruta con patinadora","duracion":15,"cielo":"#b8c6cf","objetos":[{"t":"caja","c":[0,0,-0.05],"s":[200,300,0.1],"col":"#5a6b45"},{"t":"caja","c":[0,0,0.0],"s":[7,300,0.02],"col":"#3d3f44"},{"t":"caja","c":[-3.3,0,0.02],"s":[0.12,300,0.01],"col":"#e6e6e6"},{"t":"caja","c":[3.3,0,0.02],"s":[0.12,300,0.01],"col":"#e6e6e6"},{"t":"caja","c":[0,-140,0.02],"s":[0.12,3,0.01],"col":"#e6d36a"},{"t":"caja","c":[0,-130,0.02],"s":[0.12,3,0.01],"col":"#e6d36a"},{"t":"caja","c":[0,-120,0.02],"s":[0.12,3,0.01],"col":"#e6d36a"},{"t":"caja","c":[0,-110,0.02],"s":[0.12,3,0.01],"col":"#e6d36a"},{"t":"caja","c":[0,-100,0.02],"s":[0.12,3,0.01],"col":"#e6d36a"},{"t":"caja","c":[0,-90,0.02],"s":[0.12,3,0.01],"col":"#e6d36a"},{"t":"caja","c":[0,-80,0.02],"s":[0.12,3,0.01],"col":"#e6d36a"},{"t":"caja","c":[0,-70,0.02],"s":[0.12,3,0.01],"col":"#e6d36a"},{"t":"caja","c":[0,-60,0.02],"s":[0.12,3,0.01],"col":"#e6d36a"},{"t":"caja","c":[0,-50,0.02],"s":[0.12,3,0.01],"col":"#e6d36a"},{"t":"caja","c":[0,-40,0.02],"s":[0.12,3,0.01],"col":"#e6d36a"},{"t":"caja","c":[0,-30,0.02],"s":[0.12,3,0.01],"col":"#e6d36a"},{"t":"caja","c":[0,-20,0.02],"s":[0.12,3,0.01],"col":"#e6d36a"},{"t":"caja","c":[0,-10,0.02],"s":[0.12,3,0.01],"col":"#e6d36a"},{"t":"caja","c":[0,0,0.02],"s":[0.12,3,0.01],"col":"#e6d36a"},{"t":"caja","c":[0,10,0.02],"s":[0.12,3,0.01],"col":"#e6d36a"},{"t":"caja","c":[0,20,0.02],"s":[0.12,3,0.01],"col":"#e6d36a"},{"t":"caja","c":[0,30,0.02],"s":[0.12,3,0.01],"col":"#e6d36a"},{"t":"caja","c":[0,40,0.02],"s":[0.12,3,0.01],"col":"#e6d36a"},{"t":"caja","c":[0,50,0.02],"s":[0.12,3,0.01],"col":"#e6d36a"},{"t":"caja","c":[0,60,0.02],"s":[0.12,3,0.01],"col":"#e6d36a"},{"t":"caja","c":[0,70,0.02],"s":[0.12,3,0.01],"col":"#e6d36a"},{"t":"caja","c":[0,80,0.02],"s":[0.12,3,0.01],"col":"#e6d36a"},{"t":"caja","c":[0,90,0.02],"s":[0.12,3,0.01],"col":"#e6d36a"},{"t":"caja","c":[0,100,0.02],"s":[0.12,3,0.01],"col":"#e6d36a"},{"t":"caja","c":[0,110,0.02],"s":[0.12,3,0.01],"col":"#e6d36a"},{"t":"caja","c":[0,120,0.02],"s":[0.12,3,0.01],"col":"#e6d36a"},{"t":"caja","c":[0,130,0.02],"s":[0.12,3,0.01],"col":"#e6d36a"},{"t":"caja","c":[0,140,0.02],"s":[0.12,3,0.01],"col":"#e6d36a"},{"t":"cono","c":[-40,120,13.0],"r":30,"h":26,"col":"#55664a"},{"t":"cono","c":[25,140,17.0],"r":35,"h":34,"col":"#4f6048"},{"t":"cono","c":[70,90,11.0],"r":28,"h":22,"col":"#5b6a50"},{"t":"cono","c":[-80,60,10.0],"r":30,"h":20,"col":"#56664c"},{"t":"cono","c":[-15,180,20.0],"r":40,"h":40,"col":"#4a5a46"},{"t":"cono","c":[90,170,19.0],"r":45,"h":38,"col":"#506048"},{"t":"cono","c":[-60,-80,9.0],"r":30,"h":18,"col":"#56664c"},{"t":"caja","c":[4.2,-3,0.5],"s":[0.15,0.15,1.0],"col":"#d6d6d6"},{"t":"caja","c":[4.2,-3,1.05],"s":[0.18,0.18,0.1],"col":"#e8c400"}],"luces":[],"personas":[{"col":"#6b2232","patineta":true,"ruta":[{"t":0,"p":[-1.6,45]},{"t":15,"p":[-1.6,-45]}]},{"col":"#c9a227","ruta":[{"t":0,"p":[1.6,20]},{"t":15,"p":[1.6,8]}]}],"posiciones":[{"nombre":"Banquina, esperando","p":[-3.6,-2,1.5],"l":[-1.6,30,1.2],"mm":24},{"nombre":"Al costado de la ruta","p":[5,0,1.4],"l":[0,0,1.2],"mm":35},{"nombre":"Dron alto","p":[8,-20,12],"l":[0,10,0],"mm":24}],"niebla":[60,420]}}
 </script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
@@ -193,14 +201,14 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x10131a);
 scene.fog = new THREE.Fog(0x10131a, 25, 70);
 const world = new THREE.Group(); scene.add(world);
-const cam = new THREE.PerspectiveCamera(50, 9/16, 0.05, 200);
+const cam = new THREE.PerspectiveCamera(50, 9/16, 0.05, 600);
 cam.rotation.order = 'YXZ'; scene.add(cam);
 world.add(new THREE.HemisphereLight(0xb8c4d6, 0x1a1c20, 1.4));
 const sun = new THREE.DirectionalLight(0xffffff, 2.2);
 sun.position.copy(B(-8, -6, 14)); sun.castShadow = true;
 Object.assign(sun.shadow.camera, {left: -22, right: 22, top: 22, bottom: -22, far: 60});
 sun.shadow.mapSize.set(1024, 1024); world.add(sun); world.add(sun.target);
-const sky = new THREE.Mesh(new THREE.SphereGeometry(90, 24, 12), new THREE.MeshBasicMaterial({color: 0x10131a, side: THREE.BackSide, fog: false}));
+const sky = new THREE.Mesh(new THREE.SphereGeometry(450, 24, 12), new THREE.MeshBasicMaterial({color: 0x10131a, side: THREE.BackSide, fog: false}));
 world.add(sky);    // tapa la imagen real de la cámara en modo AR
 let content = new THREE.Group(); world.add(content);
 let rendering = false;
@@ -216,6 +224,7 @@ function build(d){
     let g;
     if (o.t === 'caja') g = new THREE.BoxGeometry(o.s[0], o.s[2], o.s[1]);
     else if (o.t === 'cil') g = new THREE.CylinderGeometry(o.r, o.r, o.h, 20);
+    else if (o.t === 'cono') g = new THREE.ConeGeometry(o.r, o.h, o.lados || 7);
     else g = new THREE.SphereGeometry(o.r, 24, 12);
     const m = new THREE.Mesh(g, mat(o.col, !!o.luz)); m.position.copy(B(...o.c));
     if (o.t === 'cil' && o.eje === 'x') m.rotation.z = Math.PI/2;
@@ -228,10 +237,15 @@ function build(d){
     const part = (geo, m, y) => { const o = new THREE.Mesh(geo, m); o.position.y = y; o.castShadow = true; return o; };
     g.add(part(new THREE.CylinderGeometry(0.2, 0.2, 0.6, 16), ropa, 1.25), part(new THREE.SphereGeometry(0.13, 16, 10), skin, 1.72));
     const limb = (x, y, len, r, m) => { const piv = new THREE.Group(); piv.position.set(x, y, 0); piv.add(part(new THREE.CylinderGeometry(r, r, len, 12), m, -len/2)); g.add(piv); return piv; };
-    people.push({g, d: pr, legs: [limb(-0.1,0.95,0.92,0.08,pant), limb(0.1,0.95,0.92,0.08,pant)], arms: [limb(-0.27,1.5,0.62,0.06,ropa), limb(0.27,1.5,0.62,0.06,ropa)]});
+    const P = {g, d: pr, legs: [limb(-0.1,0.95,0.92,0.08,pant), limb(0.1,0.95,0.92,0.08,pant)], arms: [limb(-0.27,1.5,0.62,0.06,ropa), limb(0.27,1.5,0.62,0.06,ropa)]};
+    const mk = (par, y) => { const o = new THREE.Object3D(); o.position.y = y; par.add(o); return o; };
+    P.mk = {centro: mk(g, 1.15), cabeza: mk(g, 1.72), mano: mk(P.arms[1], -0.62), pies: mk(g, 0.08)};
+    if (pr.patineta) { const s = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.04, 0.8), mat('#c9a227')); s.position.y = 0.06; g.add(s); }
+    people.push(P);
     content.add(g);
   }
   scene.background.set(d.cielo); scene.fog.color.set(d.cielo); sky.material.color.set(d.cielo);
+  [scene.fog.near, scene.fog.far] = d.niebla ?? [25, 70];
 }
 const lerpAng = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a))*k;
 function animate(t){
@@ -240,7 +254,7 @@ function animate(t){
     if (t <= r[0].t || !n) { [x, y] = r[0].p; if (n) { dx = r[1].p[0]-x; dy = r[1].p[1]-y; } }
     else if (t >= r[n].t) { [x, y] = r[n].p; dx = x - r[n-1].p[0]; dy = y - r[n-1].p[1]; }
     else { while (r[i+1].t < t) i++; const a = r[i], b = r[i+1], k = (t - a.t)/(b.t - a.t);
-      x = a.p[0] + (b.p[0]-a.p[0])*k; y = a.p[1] + (b.p[1]-a.p[1])*k; dx = b.p[0]-a.p[0]; dy = b.p[1]-a.p[1]; walking = !!(dx || dy); }
+      x = a.p[0] + (b.p[0]-a.p[0])*k; y = a.p[1] + (b.p[1]-a.p[1])*k; dx = b.p[0]-a.p[0]; dy = b.p[1]-a.p[1]; walking = !!(dx || dy) && !P.d.patineta; }
     let yaw = Math.atan2(dx, -dy);
     if (P.d.mira && (!n || t >= r[n].t)) { const ym = Math.atan2(P.d.mira[0]-x, -(P.d.mira[1]-y)); yaw = n ? lerpAng(yaw, ym, Math.min(1, t - r[n].t)) : ym; }
     const ph = t*FPS*2*Math.PI/26, sw = walking ? Math.sin(ph)*0.45 : 0;
@@ -251,7 +265,7 @@ function animate(t){
 const ESC = JSON.parse($('escenas').textContent);
 function loadScene(id){
   const d = ESC[id];
-  esc = d; escId = id; DUR = d.duracion; build(d); t = 0;
+  esc = d; escId = id; DUR = d.duracion; build(d); t = 0; fillPto(); segReset();
   $('preset').replaceChildren(...d.posiciones.map((p, i) => new Option(p.nombre, i)));
   applyPreset(0);
 }
@@ -283,7 +297,7 @@ function applyPreset(i){
   const d = B(...s.l).sub(homePos).normalize();
   yaw = homeYaw = Math.atan2(-d.x, -d.z); pitch = Math.asin(d.y); setZoom(s.mm, true); $('zbadge').classList.remove('on'); recenter();
 }
-$('preset').onchange = e => applyPreset(+e.target.value);
+$('preset').onchange = e => { segReset(); applyPreset(+e.target.value); };
 
 let level = false;
 const UP = new THREE.Vector3(0,1,0), tmpM = new THREE.Matrix4(), tmpV = new THREE.Vector3(), ZERO = new THREE.Vector3();
@@ -338,7 +352,7 @@ function walkTarget(q, p, st, home, hYaw, fine, k, outQ, outP){
 function applyWalk(dt){
   if (!trk.has) return;
   if (trk.status === 'NORMAL' && !walk.wasNormal) { walk.wasNormal = true; walk.needAlign = true; }
-  walkTarget(trk.q, trk.p, walk, homePos, homeYaw, walk.fine, scaleK, tq, tp);
+  walkTarget(trk.q, trk.p, walk, homeC.copy(homePos).add(carry), homeYaw, walk.fine, scaleK, tq, tp);
   if (level) leveled(tq);
   if (tp.y < 0.05) tp.y = 0.05;
   if (walk.snap) { cam.position.copy(tp); cam.quaternion.copy(tq); walk.snap = false; return; }
@@ -408,6 +422,64 @@ $('camb').onclick = () => { $('camb').classList.toggle('on', document.body.class
 $('diagb').onclick = () => { diag = !diag; $('diagb').classList.toggle('on', diag); };
 $('phh').value = phoneH;
 $('phh').onchange = e => { phoneH = Math.min(2.2, Math.max(0.3, parseFloat(e.target.value) || 1.4)); e.target.value = phoneH; store.set('phh', String(phoneH)); if (walk.engine === '8w') restartWalk(); };
+
+
+// ---------- seguimiento: apuntar, enganchar (la cámara viaja con el objetivo) y dron ----------
+const SEG = [['no', 'Seguir: nada'], ['mirar', 'Apuntar al objetivo'], ['enganchar', 'Enganchar al objetivo'], ['detras', 'Dron: seguir detrás'], ['orbita', 'Dron: órbita'], ['revela', 'Dron: revelación'], ['pasada', 'Dron: pasada lateral'], ['fpv', 'Dron: FPV pegado']];
+const DRON = ['detras', 'orbita', 'revela', 'pasada', 'fpv'];
+let segM = 'no', pto = '', attached = false, tgtOK = false, snapD = true, segP = null, segDelta = new THREE.Vector3(), head = 0;
+const carry = new THREE.Vector3(), homeC = new THREE.Vector3(), tgtNow = new THREE.Vector3(), tgtS = new THREE.Vector3(), tgtPrev = new THREE.Vector3(), velS = new THREE.Vector3();
+const dr = {d: 0, a: 0, h: 0}, dPos = new THREE.Vector3(), lookQ = new THREE.Quaternion(), lookM = new THREE.Matrix4(), hv3 = new THREE.Vector3(), sd3 = new THREE.Vector3(), lk3 = new THREE.Vector3();
+$('seg').replaceChildren(...SEG.map(([v, l]) => new Option(l, v)));
+function fillPto(){
+  const o = [], ps = esc.personas ?? [];
+  ps.forEach((p, i) => { const n = ps.length > 1 ? ` ${i + 1}` : ''; for (const [k, l] of [['centro', 'Persona'], ['cabeza', 'Cabeza'], ['mano', 'Mano'], ['pies', 'Pies']]) o.push(new Option(l + n, `${i}:${k}`)); });
+  if (!o.length) o.push(new Option('Sin personas', ''));
+  $('pto').replaceChildren(...o); pto = o[0].value;
+}
+function segReset(){ snapD = true; attached = false; carry.set(0, 0, 0); tgtOK = false; dr.d = dr.a = dr.h = 0; markGan(); }
+const markGan = () => { $('gan').hidden = segM !== 'enganchar'; $('gan').textContent = attached ? 'Soltar' : 'Enganchar'; $('gan').classList.toggle('on', attached); };
+$('seg').onchange = e => {
+  segM = e.target.value; segReset();
+  if (segM !== 'no' && !pto) say('Esta escena no tiene a quién seguir.');
+  else if (segM === 'enganchar') say('Grabá y tocá "Enganchar" cuando quieras que la cámara viaje con el objetivo. El giro lo seguís manejando vos.', 8000);
+  else if (DRON.includes(segM)) say('La app maneja la cámara. Con el joystick acercás, alejás y cambiás el ángulo; con ▲▼ la altura.', 8000);
+  else if (segM === 'mirar') say('Movete libre: la cámara apunta sola al objetivo.', 6000);
+};
+$('pto').onchange = e => { pto = e.target.value; tgtOK = false; };
+$('gan').onclick = () => { attached = !attached; tgtPrev.copy(tgtS); markGan(); };
+function target(out){
+  if (!pto) return false;
+  const [i, k] = pto.split(':'), P = people[+i]; if (!P) return false;
+  content.updateMatrixWorld(true); P.mk[k].getWorldPosition(out); segP = P; return true;
+}
+function segPre(dt){             // antes de mover la cámara
+  segDelta.set(0, 0, 0);
+  if (segM === 'no' || !target(tgtNow)) return;
+  if (!tgtOK || tgtS.distanceTo(tgtNow) > 6) { tgtS.copy(tgtNow); tgtPrev.copy(tgtNow); head = segP.g.rotation.y; tgtOK = true; snapD = true; return; }
+  tgtS.lerp(tgtNow, 1 - Math.exp(-dt/0.12));
+  head = lerpAng(head, segP.g.rotation.y, 1 - Math.exp(-dt/0.6));     // hacia donde mira o avanza el objetivo
+  if (segM === 'enganchar' && attached) { segDelta.copy(tgtS).sub(tgtPrev); carry.add(segDelta); tgtPrev.copy(tgtS); }
+}
+function aimAt(p, k){ lookM.lookAt(cam.position, p, UP); lookQ.setFromRotationMatrix(lookM); if (level) leveled(lookQ); cam.quaternion.slerp(lookQ, k); }
+function segPost(dt){            // después: apuntar o volar
+  if (segM === 'no' || !tgtOK) return;
+  const kr = 1 - Math.exp(-dt/0.12);
+  if (segM === 'mirar') return aimAt(tgtS, kr);
+  if (!DRON.includes(segM)) return;
+  dr.d = THREE.MathUtils.clamp(dr.d + jv.y*3*dt, -4, 30); dr.a += jv.x*0.9*dt; dr.h = THREE.MathUtils.clamp(dr.h + hv*2*dt, -3, 40);
+  const f = hv3.set(Math.sin(head), 0, Math.cos(head)), s = sd3.set(f.z, 0, -f.x), u = Math.min(1, t/DUR), e = u*u*(3 - 2*u);
+  lk3.copy(tgtS);
+  if (segM === 'detras') dPos.copy(tgtS).addScaledVector(f, -(5 + dr.d)).addScaledVector(s, dr.a*4).add(tmpV.set(0, 2.2 + dr.h, 0));
+  else if (segM === 'orbita') { const a = dr.a + t*0.35, r = 5 + dr.d; dPos.copy(tgtS).add(tmpV.set(Math.sin(a)*r, 2.5 + dr.h, Math.cos(a)*r)); }
+  else if (segM === 'revela') { dPos.copy(tgtS).addScaledVector(f, -(1.5 + 12*e + dr.d)).addScaledVector(s, dr.a*4).add(tmpV.set(0, 0.6 + 10*e + dr.h, 0)); lk3.y += 1.5*e; }
+  else if (segM === 'pasada') dPos.copy(tgtS).addScaledVector(s, 4 + dr.a*4).addScaledVector(f, 12 - 24*u + dr.d).add(tmpV.set(0, 1.8 + dr.h, 0));
+  else if (segM === 'fpv') { dPos.copy(tgtS).addScaledVector(f, -(1.6 + dr.d)).addScaledVector(s, 0.35 + dr.a).add(tmpV.set(0, 0.45 + dr.h, 0)); lk3.addScaledVector(f, 4); }
+  if (dPos.y < 0.15) dPos.y = 0.15;
+  if (snapD) { snapD = false; cam.position.copy(dPos); return aimAt(lk3, 1); }
+  cam.position.lerp(dPos, 1 - Math.exp(-dt/(segM === 'fpv' ? 0.08 : 0.25)));
+  aimAt(lk3, kr);
+}
 
 // ---------- motor 1: realidad aumentada del sistema (celulares con ARCore) ----------
 let xrSession = null, needAlign = false, pendingVideo = false;
@@ -694,7 +766,7 @@ async function save(filename, data){
 $('dlv').onclick = () => blob ? save('Toma celular.mp4', blob) : say('No hay video en esta toma.');
 $('dlj').onclick = () => save('Recorrido camara.json', new Blob([pathJSON()], {type: 'application/json'}));
 $('cpj').onclick = async () => { try { await navigator.clipboard.writeText(pathJSON()); say('Recorrido copiado.'); } catch { say('No se pudo copiar.'); } };
-$('again').onclick = () => { $('res').style.display = 'none'; $('play').pause(); t = 0; walk.needAlign = true; };   // cada toma arranca en la posición elegida
+$('again').onclick = () => { $('res').style.display = 'none'; $('play').pause(); t = 0; walk.needAlign = true; const s = segM !== 'no'; segReset(); if (s && !walk.engine) applyPreset(+$('preset').value); };   // cada toma arranca en la posición elegida
 $('lensre').onclick = () => { const b = path[0].mm, cur = b*reF; reF = (LENSES.find(l => l > cur + 0.5) ?? LENSES[0])/b; makeVideo(); };   // cambia el lente de toda la toma, conserva los zooms
 
 // ---------- bucle ----------
@@ -707,6 +779,7 @@ function loop(time, frame){
   if (recording && t >= DUR) return stopRec();
   if (!recording && t > DUR) t = 0;
   animate(Math.min(t, DUR));
+  if (!xrSession) segPre(dt);
   if (Math.abs(lensMM/zoomT - 1) > 0.002) setLens(lensMM*Math.pow(zoomT/lensMM, 1 - Math.exp(-dt/0.08)));
   const tag = `${recording ? '<b>● REC</b> ' : ''}${t.toFixed(1)} / ${DUR} s`;
 
@@ -722,7 +795,10 @@ function loop(time, frame){
     renderer.render(scene, cam);
     return;
   }
-  if (walk.engine) {
+  if (DRON.includes(segM) && tgtOK) {
+    if (walk.engine === 'alva') slamStep(now);
+    $('hud').innerHTML = `${tag} · dron · ${(lensMM/X1).toFixed(1)}× · altura ${cam.position.y.toFixed(2)} m`;
+  } else if (walk.engine) {
     if (walk.engine === 'alva') slamStep(now);
     applyWalk(dt); walkStatus(now);
   } else {
@@ -733,8 +809,10 @@ function loop(time, frame){
       cam.position.addScaledVector(fwd, -jv.y*1.6*dt).addScaledVector(right, jv.x*1.6*dt);
       cam.position.y = Math.max(0.1, cam.position.y + hv*0.9*dt);
     }
+    cam.position.add(segDelta);
     $('hud').innerHTML = `${tag} · ${(lensMM/X1).toFixed(1)}× ${Math.round(lensMM)} mm · altura ${cam.position.y.toFixed(2)} m`;
   }
+  segPost(dt);
   if (recording) { sampleRecord(cam.position, cam.quaternion); $('bar').style.width = (t/DUR*100) + '%'; }
   renderer.render(scene, cam);
 }
@@ -742,7 +820,7 @@ let errLast = '';
 const showErr = m => { if (m && m !== errLast) { errLast = m; say(`Error: ${m}`, 9000); } };
 addEventListener('error', e => showErr(e.message));
 addEventListener('unhandledrejection', e => showErr(e.reason?.message || String(e.reason)));
-window.previs = {pathJSON, trk, walk, cam, homePos, homeYaw: () => homeYaw};
+window.previs = {pathJSON, trk, walk, cam, homePos, homeYaw: () => homeYaw, seg: v => { $('seg').value = v; $('seg').onchange({target: $('seg')}); }, gan: () => $('gan').click()};
 resize(); setScale(1);
 $('esc').replaceChildren(...Object.entries(ESC).map(([id, e]) => new Option(e.nombre, id)));
 loadScene(Object.keys(ESC)[0]);
