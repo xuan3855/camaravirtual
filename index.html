@@ -284,7 +284,7 @@ addEventListener('pointermove', e => {
   if (!look || e.pointerId !== look.id) return;
   const dx = e.clientX - look.x, dy = e.clientY - look.y; look.x = e.clientX; look.y = e.clientY;
   const s = 0.0045 * (24/lensMM)**0.5;
-  if (gyroOn && gyroOK) yawOff += dx*s; else { yaw += dx*s; pitch = THREE.MathUtils.clamp(pitch + dy*s, -1.55, 1.55); }
+  if (gyroOn && gyroOK) yawOff -= dx*s; else { yaw -= dx*s; pitch = THREE.MathUtils.clamp(pitch - dy*s, -1.55, 1.55); }
 });
 addEventListener('pointerup', e => { if (look?.id === e.pointerId) look = null; });
 const joy = $('joy'), knob = $('knob'); let jv = {x:0, y:0}, jid = null, hv = 0;
