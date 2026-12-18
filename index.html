@@ -72,14 +72,14 @@ body.slam #zoom{bottom:182px}
 <div id="set" hidden>
   <div class="r"><span>Lente</span><div id="lens" class="r"></div></div>
   <div class="r"><span>Escala</span><div id="scl" class="r"></div><small>1:2 = un paso tuyo son dos en la escena</small></div>
-  <div class="r"><span>Cámara</span><button id="lvl" class="on">Horizonte derecho</button><button id="gridb">Tercios</button></div>
+  <div class="r"><span>Cámara</span><button id="lvl">Horizonte derecho</button><button id="gridb">Tercios</button></div>
   <div class="r"><span>Pulso</span><div id="stab" class="r"></div></div>
   <div class="r"><span>Motor</span><div id="mot" class="r"></div></div>
   <div class="r"><span>Medida</span><div id="met" class="r"></div></div>
   <div class="r"><span>Tu altura</span><input id="phh" type="number" inputmode="decimal" step="0.05" min="0.3" max="2.2" aria-label="Altura a la que sostenés el celular, en metros"><small>m, a la que sostenés el celular</small></div>
-  <div class="r"><span>Pasos</span><input id="caldist" type="number" inputmode="decimal" step="0.5" min="0.5" value="2" aria-label="Metros a caminar para medir"><small>m</small><button id="scal">Medir</button><button id="fres">Restablecer</button><small id="fineTxt"></small></div>
+  <div class="r"><span>Pasos</span><input id="caldist" type="number" inputmode="decimal" step="0.5" min="0.5" value="5" aria-label="Metros a caminar para medir"><small>m</small><button id="scal">Medir</button><button id="fres">Restablecer</button><small id="fineTxt"></small></div>
   <div class="r"><span>Sin caminar</span><button id="gbtn">Giroscopio</button><button id="cbtn">Recentrar</button></div>
-  <div class="r"><span>Ayuda</span><button id="diagb">Diagnóstico</button></div>
+  <div class="r"><span>Ayuda</span><button id="camb">Ver cámara</button><button id="diagb">Diagnóstico</button></div>
   <p>Rastreo: 8th Wall Engine © 2026 Niantic Spatial, Inc., usado bajo el <a href="https://github.com/8thwall/engine/blob/main/LICENSE" target="_blank" rel="noopener">XR Engine License Agreement</a>; se ofrece “tal cual”, sin garantías. Motor básico: <a href="https://github.com/alanross/AlvaAR" target="_blank" rel="noopener">AlvaAR</a> (GPLv3).</p>
 </div>
 
@@ -88,7 +88,7 @@ body.slam #zoom{bottom:182px}
 
 <style>
 #cv8,#slamcv{position:fixed;right:10px;top:64px;width:90px;height:160px;border:2px solid #fff6;border-radius:8px;z-index:12;display:none;background:#000}
-body.slam[data-eng="8w"] #cv8,body.slam[data-eng="alva"] #slamcv{display:block}
+body.slam.vercam[data-eng="8w"] #cv8,body.slam.vercam[data-eng="alva"] #slamcv{display:block}
 #slam{position:fixed;inset:auto 0 0;z-index:12;display:none;flex-direction:column;gap:10px;padding:10px 14px 18px;background:linear-gradient(#0b0d1000,#0b0d10f0 35%)}
 body.slam #slam{display:flex}
 body.slam #bot,body.slam #hud{display:none}
@@ -285,7 +285,7 @@ function applyPreset(i){
 }
 $('preset').onchange = e => applyPreset(+e.target.value);
 
-let level = true;
+let level = false;
 const UP = new THREE.Vector3(0,1,0), tmpM = new THREE.Matrix4(), tmpV = new THREE.Vector3(), ZERO = new THREE.Vector3();
 function leveled(q){       // horizonte derecho: saca el giro lateral, conserva la dirección
   const f = tmpV.set(0,0,-1).applyQuaternion(q);
@@ -390,7 +390,7 @@ $('cbtn').onclick = () => { cam.position.copy(homePos); recenter(); };
 $('scen').onclick = recenter;
 $('sout').onclick = exitWalk;
 // medir los pasos: se camina una distancia conocida y se ajusta el factor
-const calM = () => Math.max(0.3, parseFloat($('caldist').value) || 2);
+const calM = () => Math.max(0.3, parseFloat($('caldist').value) || 5);
 $('scal').onclick = () => {
   if (!walk.engine || !trk.has || trk.status !== 'NORMAL') return say('Entrá a Caminar y esperá a que diga "Rastreando".');
   walk.calA = trk.p.clone(); closeSet(); $('sarr').hidden = false;
@@ -404,6 +404,7 @@ $('sarr').onclick = () => {
 };
 $('fres').onclick = () => { fineBy['8w'] = 1; fineBy.alva = 0.1; if (walk.engine) { walk.fine = fineBy[walk.engine] ?? 1; walk.needAlign = true; } showFine(); };
 btns($('stab'), [[0.06, 'Mano'], [0.2, 'Steadicam'], [0.5, 'Grúa']], v => { walk.tau = v; mark($('stab'), v); }); mark($('stab'), 0.06);
+$('camb').onclick = () => { $('camb').classList.toggle('on', document.body.classList.toggle('vercam')); };
 $('diagb').onclick = () => { diag = !diag; $('diagb').classList.toggle('on', diag); };
 $('phh').value = phoneH;
 $('phh').onchange = e => { phoneH = Math.min(2.2, Math.max(0.3, parseFloat(e.target.value) || 1.4)); e.target.value = phoneH; store.set('phh', String(phoneH)); if (walk.engine === '8w') restartWalk(); };
