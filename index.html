@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Cámara virtual celular</title>
-<meta name="claude:search" content="Visor de cámara virtual para previsualizar planos de cine: una escena 3D gris de un estacionamiento nocturno con un auto, un poste con domo de vigilancia y una persona que camina. Se mueve el celular o se arrastra con el dedo como si se filmara, se elige el lente y se graba una toma de 15 segundos con su recorrido de cámara. Parecido a un previs o cámara virtual con rastreo.">
+<meta name="claude:search" content="Visor de cámara virtual para previsualizar planos de cine: una escena 3D gris de un estacionamiento nocturno con un auto, un poste con domo de vigilancia y una persona que camina. Se camina con el celular como si se filmara (realidad aumentada con posición y altura), o se gira el celular o se arrastra con el dedo; se elige el lente y se graba una toma con su recorrido de cámara. Parecido a un previs o cámara virtual con rastreo.">
 <style>
 :root{color-scheme:dark;--bg:#0b0d10;--ink:#eef1f4;--dim:#8b95a1;--acc:#ff3b30;--line:#2a3038}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -12,6 +12,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1
 button,select{font:inherit;color:var(--ink);background:#1a1f26;border:1px solid var(--line);border-radius:10px;min-height:40px;padding:0 12px}
 button:focus-visible,select:focus-visible{outline:2px solid #fff}
 button.on{background:#fff;color:#000}
+[hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -20,32 +21,38 @@ button.on{background:#fff;color:#000}
 #top{position:fixed;inset:0 0 auto;display:flex;gap:6px;padding:8px;flex-wrap:wrap;z-index:5;background:linear-gradient(#0b0d10ee,#0b0d1000)}
 #lens{display:flex;gap:4px}
 #lens button{padding:0 9px}
+#ar{background:#ff3b30;border-color:#ff3b30;font-weight:700}
 #stage{position:fixed;inset:0;display:grid;place-items:center}
 #vf{position:relative;aspect-ratio:9/16;height:min(100dvh,177.78vw);max-width:100vw;background:#000}
 #vf canvas{width:100%!important;height:100%!important;display:block}
-#grid{position:absolute;inset:0;pointer-events:none;display:none;background:
+#grid,#xgrid{position:absolute;inset:0;pointer-events:none;display:none;background:
  linear-gradient(90deg,transparent calc(33.33% - .5px),#fff4 calc(33.33% - .5px) calc(33.33% + .5px),transparent 0,transparent calc(66.66% - .5px),#fff4 calc(66.66% - .5px) calc(66.66% + .5px),transparent 0),
  linear-gradient(transparent calc(33.33% - .5px),#fff4 calc(33.33% - .5px) calc(33.33% + .5px),transparent 0,transparent calc(66.66% - .5px),#fff4 calc(66.66% - .5px) calc(66.66% + .5px),transparent 0)}
-#hud{position:absolute;left:10px;top:60px;font:600 13px/1.3 Inter,system-ui;text-shadow:0 1px 3px #000;pointer-events:none}
-#hud b{color:var(--acc)}
+#hud{position:absolute;left:10px;bottom:150px;font:600 13px/1.3 Inter,system-ui;text-shadow:0 1px 3px #000;pointer-events:none}
+#hud b,#xhud b{color:var(--acc)}
 #bar{position:absolute;left:0;bottom:0;height:4px;background:var(--acc);width:0}
-#count{position:absolute;inset:0;display:none;place-items:center;font:800 96px/1 Inter,system-ui;text-shadow:0 2px 10px #000;pointer-events:none}
 #bot{position:fixed;inset:auto 0 0;display:flex;align-items:flex-end;justify-content:space-between;padding:14px;z-index:5;pointer-events:none;background:linear-gradient(#0b0d1000,#0b0d10dd)}
 #bot>*{pointer-events:auto}
 #joy{width:120px;height:120px;border-radius:50%;border:2px solid #ffffff55;background:#ffffff10;position:relative;touch-action:none}
 #knob{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:#ffffffcc}
-#mid{display:flex;flex-direction:column;align-items:center;gap:8px}
-#rec{width:76px;height:76px;border-radius:50%;border:4px solid #fff;background:var(--acc);padding:0}
-#rec.live{border-radius:18px}
+.rec{width:76px;height:76px;border-radius:50%;border:4px solid #fff;background:var(--acc);padding:0}
+.rec.live{border-radius:18px}
 #side{display:flex;flex-direction:column;gap:8px}
 #side button{width:56px;min-height:48px;padding:0}
-#msg{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:6;background:#000c;border:1px solid var(--line);padding:8px 12px;border-radius:10px;font-size:14px;max-width:92vw;display:none;text-align:center}
-#res{position:fixed;inset:0;z-index:9;background:#0b0d10f2;display:none;flex-direction:column;gap:10px;align-items:center;justify-content:center;padding:16px;touch-action:auto}
-#res video{max-height:60dvh;max-width:100%;aspect-ratio:9/16;background:#000;border-radius:10px}
+#msg{position:fixed;left:50%;top:110px;transform:translateX(-50%);z-index:20;background:#000c;border:1px solid var(--line);padding:8px 12px;border-radius:10px;font-size:14px;max-width:92vw;display:none;text-align:center}
+#xrui{position:fixed;inset:0;display:none;z-index:10}
+#xrui.on{display:block}
+#xtop{position:absolute;inset:12px 12px auto;display:flex;gap:8px;justify-content:space-between}
+#xhud{position:absolute;left:12px;top:64px;font:700 15px/1.3 Inter,system-ui;text-shadow:0 1px 4px #000}
+#xbot{position:absolute;inset:auto 0 28px;display:flex;justify-content:center}
+#res{position:fixed;inset:0;z-index:30;background:#0b0d10f2;display:none;flex-direction:column;gap:10px;align-items:center;justify-content:center;padding:16px;touch-action:auto}
+#res video{max-height:58dvh;max-width:100%;aspect-ratio:9/16;background:#000;border-radius:10px}
 #res .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 #res p{margin:0;color:var(--dim);font-size:14px;text-align:center;max-width:420px}
+#prog{width:min(320px,80vw);height:8px;border-radius:4px;background:#222;overflow:hidden}
+#prog i{display:block;height:100%;width:0;background:var(--acc)}
 </style>
-<div id="stage"><div id="vf"><div id="grid"></div><div id="hud"></div><div id="count"></div><div id="bar"></div></div></div>
+<div id="stage"><div id="vf"><div id="grid"></div><div id="hud"></div><div id="bar"></div></div></div>
 
 <div id="top">
   <select id="preset" aria-label="Posición inicial">
@@ -57,8 +64,10 @@ button.on{background:#fff;color:#000}
     <option value="p5">P5 Llegada al auto</option>
   </select>
   <div id="lens"></div>
+  <button id="ar" hidden>Caminar (AR)</button>
   <button id="gbtn">Giroscopio</button>
   <button id="cbtn">Recentrar</button>
+  <button id="lvl" class="on">Nivelar</button>
   <button id="gridb">Tercios</button>
 </div>
 
@@ -66,64 +75,77 @@ button.on{background:#fff;color:#000}
 
 <div id="bot">
   <div id="joy" aria-label="Mover cámara"><div id="knob"></div></div>
-  <div id="mid"><button id="rec" aria-label="Grabar toma de 15 segundos"></button></div>
+  <button id="rec" class="rec" aria-label="Grabar toma"></button>
   <div id="side"><button id="up" aria-label="Subir">▲</button><button id="dn" aria-label="Bajar">▼</button></div>
 </div>
 
+<div id="xrui">
+  <div id="xgrid"></div>
+  <div id="xtop"><button id="xcen">Recentrar</button><button id="xout">Salir</button></div>
+  <div id="xhud"></div>
+  <div id="xbot"><button id="xrec" class="rec" aria-label="Grabar toma"></button></div>
+</div>
+
 <div id="res">
-  <video id="play" controls playsinline loop></video>
+  <p id="ptxt">Armando el video cuadro por cuadro…</p>
+  <div id="prog"><i></i></div>
+  <video id="play" controls playsinline loop hidden></video>
   <p id="info"></p>
-  <div class="row">
+  <div class="row" id="acts" hidden>
     <button id="dlv">Bajar video</button>
     <button id="dlj">Bajar recorrido</button>
     <button id="cpj">Copiar recorrido</button>
   </div>
-  <div class="row"><button id="again">Otra toma</button></div>
-  <p>Mandale a Claude el recorrido (archivo o copiado) y lo convierte en la cámara de la maqueta en Blender.</p>
+  <div class="row" id="acts2" hidden><button id="lensre">Rehacer con otro lente</button><button id="again">Otra toma</button></div>
+  <p id="foot" hidden>Mandale a Claude el recorrido y lo convierte en la cámara de la maqueta en Blender.</p>
 </div>
 
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import * as Mp4Muxer from 'https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.mjs';
 {
 const $ = id => document.getElementById(id);
-const DUR = 15, FPS = 24, F_ARR = 264;
+const DUR = 15, FPS = 24, OUT_FPS = 30, OUT_W = 720, OUT_H = 1280, F_ARR = 264;
 const B = (x, y, z) => new THREE.Vector3(x, z, -y);          // Blender (z arriba) -> three (y arriba)
 const vf = $('vf');
+const say = (txt, ms = 4500) => { const m = $('msg'); m.textContent = txt; m.style.display = 'block'; clearTimeout(say.h); say.h = setTimeout(() => m.style.display = 'none', ms); };
 
 // ---------- render ----------
 const renderer = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true});
-renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+renderer.setPixelRatio(Math.min(1.5, devicePixelRatio));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.xr.enabled = true;
 vf.prepend(renderer.domElement);
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x10131a);
-scene.fog = new THREE.Fog(0x10131a, 25, 70);
+const SKY = 0x10131a;
+scene.background = new THREE.Color(SKY);
+scene.fog = new THREE.Fog(SKY, 25, 70);
+const world = new THREE.Group(); scene.add(world);
 const cam = new THREE.PerspectiveCamera(50, 9/16, 0.05, 200);
-cam.rotation.order = 'YXZ';
-scene.add(new THREE.HemisphereLight(0xb8c4d6, 0x1a1c20, 1.4));
+cam.rotation.order = 'YXZ'; scene.add(cam);
+world.add(new THREE.HemisphereLight(0xb8c4d6, 0x1a1c20, 1.4));
 const sun = new THREE.DirectionalLight(0xffffff, 2.2);
 sun.position.copy(B(-8, -6, 14)); sun.castShadow = true;
 Object.assign(sun.shadow.camera, {left: -22, right: 22, top: 22, bottom: -22, far: 60});
-sun.shadow.mapSize.set(1024, 1024); scene.add(sun);
-const street = new THREE.PointLight(0xffe2a8, 18, 14, 1.6); street.position.copy(B(1.3, 4.5, 5.7)); scene.add(street);
+sun.shadow.mapSize.set(1024, 1024); world.add(sun); world.add(sun.target);
+const street = new THREE.PointLight(0xffe2a8, 18, 14, 1.6); street.position.copy(B(1.3, 4.5, 5.7)); world.add(street);
+const sky = new THREE.Mesh(new THREE.SphereGeometry(90, 24, 12), new THREE.MeshBasicMaterial({color: SKY, side: THREE.BackSide, fog: false}));
+world.add(sky);    // tapa la imagen real de la cámara en modo AR
 
-function resize(){
-  const r = vf.getBoundingClientRect();
-  renderer.setSize(r.width, r.height, false);
-}
-addEventListener('resize', resize); resize();
+function resize(){ if (renderer.xr.isPresenting || rendering) return; const r = vf.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); }
+addEventListener('resize', () => resize());
 
 // ---------- escena (mismas medidas que la maqueta de Blender) ----------
 const mats = {};
 const mat = c => mats[c] ??= new THREE.MeshStandardMaterial({color: c, roughness: .85});
-function box(c, s, col){            // c y s en coordenadas Blender
+function box(c, s, col){
   const m = new THREE.Mesh(new THREE.BoxGeometry(s[0], s[2], s[1]), mat(col));
-  m.position.copy(B(...c)); m.castShadow = m.receiveShadow = true; scene.add(m); return m;
+  m.position.copy(B(...c)); m.castShadow = m.receiveShadow = true; world.add(m); return m;
 }
 function cyl(c, r, d, col, axis){
   const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d, 20), mat(col));
   m.position.copy(B(...c)); if (axis === 'x') m.rotation.z = Math.PI/2;
-  m.castShadow = m.receiveShadow = true; scene.add(m); return m;
+  m.castShadow = m.receiveShadow = true; world.add(m); return m;
 }
 box([0,4,-0.05],[40,50,0.1],0x47474d);
 for (let i = -3; i < 4; i++) box([i*3-1.5,0.5,0.005],[0.12,5.5,0.01],0xd9d9d9);
@@ -136,18 +158,17 @@ box([-6,0.5,0.7],[1.9,4.4,1.2],0x5c5c66); box([6,0.5,0.7],[1.9,4.4,1.2],0x66615c
 cyl([2.6,4.5,3],0.09,6,0x404045);
 box([1.9,4.5,5.95],[1.4,0.12,0.12],0x404045);
 const lamp = box([1.3,4.5,5.85],[0.6,0.3,0.1],0xfff0b0); lamp.material = new THREE.MeshBasicMaterial({color: 0xfff0b0});
-const dome = new THREE.Mesh(new THREE.SphereGeometry(0.18, 24, 12), mat(0x141418)); dome.position.copy(B(2.35,4.5,4.6)); scene.add(dome);
-const eye = new THREE.Mesh(new THREE.SphereGeometry(0.055, 16, 8), new THREE.MeshBasicMaterial({color: 0xff3030})); eye.position.copy(B(2.24,4.39,4.54)); scene.add(eye);
+const dome = new THREE.Mesh(new THREE.SphereGeometry(0.18, 24, 12), mat(0x141418)); dome.position.copy(B(2.35,4.5,4.6)); world.add(dome);
+const eye = new THREE.Mesh(new THREE.SphereGeometry(0.055, 16, 8), new THREE.MeshBasicMaterial({color: 0xff3030})); eye.position.copy(B(2.24,4.39,4.54)); world.add(eye);
 
-// maniquí
-const person = new THREE.Group(); scene.add(person);
+const person = new THREE.Group(); world.add(person);
 const skin = mat(0xc7a894), ropa = mat(0x8c2e2e), pant = mat(0x33333d);
 const part = (geo, m, y) => { const o = new THREE.Mesh(geo, m); o.position.y = y; o.castShadow = true; return o; };
 person.add(part(new THREE.CylinderGeometry(0.2, 0.2, 0.6, 16), ropa, 1.25));
 const head = part(new THREE.SphereGeometry(0.13, 16, 10), skin, 1.72); person.add(head);
 function limb(x, y, len, r, m){
   const piv = new THREE.Group(); piv.position.set(x, y, 0);
-  const o = part(new THREE.CylinderGeometry(r, r, len, 12), m, -len/2); piv.add(o); person.add(piv); return piv;
+  piv.add(part(new THREE.CylinderGeometry(r, r, len, 12), m, -len/2)); person.add(piv); return piv;
 }
 const legs = [limb(-0.1,0.95,0.92,0.08,pant), limb(0.1,0.95,0.92,0.08,pant)];
 const arms = [limb(-0.27,1.5,0.62,0.06,ropa), limb(0.27,1.5,0.62,0.06,ropa)];
@@ -157,15 +178,15 @@ function animate(t){
   const ph = f*2*Math.PI/26, sw = walking ? Math.sin(ph)*0.45 : 0;
   person.position.lerpVectors(START, ARR, k);
   person.position.y = walking ? Math.abs(Math.cos(ph))*0.03 : 0;
-  person.rotation.y = 0;                      // camina hacia -Y de Blender = +Z de three
   legs[0].rotation.x = sw; legs[1].rotation.x = -sw;
   arms[0].rotation.x = -sw*0.8; arms[1].rotation.x = sw*0.8;
   head.rotation.y = f > F_ARR ? THREE.MathUtils.degToRad(-35)*Math.min(1,(f-F_ARR)/30) : 0;
 }
 
-// ---------- cámara: lente, posiciones, control ----------
+// ---------- cámara ----------
 let lensMM = 24;
-const setLens = mm => { lensMM = mm; cam.fov = 2*Math.atan(18/mm)*180/Math.PI; cam.updateProjectionMatrix();
+const fovOf = mm => 2*Math.atan(18/mm)*180/Math.PI;
+const setLens = mm => { lensMM = mm; cam.fov = fovOf(mm); cam.updateProjectionMatrix();
   document.querySelectorAll('#lens button').forEach(b => b.classList.toggle('on', +b.dataset.mm === mm)); };
 $('lens').innerHTML = [18,24,35,50,85].map(mm => `<button data-mm="${mm}">${mm}</button>`).join('');
 $('lens').onclick = e => { const mm = +e.target.dataset.mm; if (mm) setLens(mm); };
@@ -178,13 +199,22 @@ const PRE = {
   p4:{p:[-0.4,3,14], l:[-0.4,3.01,0], mm:35},
   p5:{p:[-3.4,-2.6,1.6], l:[-1.6,1.4,1.4], mm:24}
 };
-let yaw = 0, pitch = 0, homeYaw = 0;
+let yaw = 0, pitch = 0, homeYaw = 0, homePos = new THREE.Vector3();
 function applyPreset(k){
-  const s = PRE[k]; cam.position.copy(B(...s.p));
-  const d = B(...s.l).sub(cam.position).normalize();
+  const s = PRE[k]; homePos.copy(B(...s.p)); cam.position.copy(homePos);
+  const d = B(...s.l).sub(homePos).normalize();
   yaw = homeYaw = Math.atan2(-d.x, -d.z); pitch = Math.asin(d.y); setLens(s.mm); recenter();
 }
 $('preset').onchange = e => applyPreset(e.target.value);
+
+let level = true;
+const UP = new THREE.Vector3(0,1,0), tmpM = new THREE.Matrix4(), tmpV = new THREE.Vector3();
+function leveled(q){       // saca el giro lateral (horizonte derecho), conserva dirección
+  const f = tmpV.set(0,0,-1).applyQuaternion(q);
+  if (Math.abs(f.y) > 0.995) return q;
+  return q.setFromRotationMatrix(tmpM.lookAt(new THREE.Vector3(), f, UP));
+}
+$('lvl').onclick = () => { level = !level; $('lvl').classList.toggle('on', level); };
 
 // giroscopio
 let gyroOn = false, gyroOK = false, ori = null, yawOff = 0;
@@ -193,25 +223,62 @@ const eul = new THREE.Euler(), q0 = new THREE.Quaternion(), qg = new THREE.Quate
 function gyroQuat(){
   const r = THREE.MathUtils.degToRad, o = r(screen.orientation?.angle ?? window.orientation ?? 0);
   eul.set(r(ori.beta), r(ori.alpha), -r(ori.gamma), 'YXZ');
-  qg.setFromEuler(eul).multiply(q1).multiply(q0.setFromAxisAngle(zee, -o)); return qg;
-}
-function recenter(){
-  if (!(gyroOn && ori)) { yaw = homeYaw; return; }
-  const f = new THREE.Vector3(0,0,-1).applyQuaternion(gyroQuat());
-  yawOff = homeYaw - Math.atan2(-f.x, -f.z);
+  return qg.setFromEuler(eul).multiply(q1).multiply(q0.setFromAxisAngle(zee, -o));
 }
 addEventListener('deviceorientation', e => { if (e.alpha != null) { ori = e; if (!gyroOK) { gyroOK = true; if (gyroOn) recenter(); } } });
 $('gbtn').onclick = async () => {
   if (!gyroOn) {
     try { if (typeof DeviceOrientationEvent?.requestPermission === 'function') await DeviceOrientationEvent.requestPermission(); } catch {}
     gyroOn = true; $('gbtn').classList.add('on');
-    setTimeout(() => { if (gyroOn && !gyroOK) { say('El giroscopio está bloqueado acá. Usá el dedo para mirar, o abrí el archivo en Chrome.'); gyroOn = false; $('gbtn').classList.remove('on'); } else recenter(); }, 1500);
+    setTimeout(() => { if (gyroOn && !gyroOK) { say('El giroscopio no responde en este navegador.'); gyroOn = false; $('gbtn').classList.remove('on'); } else recenter(); }, 1500);
   } else { gyroOn = false; $('gbtn').classList.remove('on'); const f = new THREE.Vector3(0,0,-1).applyQuaternion(cam.quaternion); yaw = Math.atan2(-f.x,-f.z); pitch = Math.asin(f.y); }
 };
-$('cbtn').onclick = recenter;
-$('gridb').onclick = () => { const g = $('grid'); const on = g.style.display !== 'block'; g.style.display = on ? 'block' : 'none'; $('gridb').classList.toggle('on', on); };
 
-// mirar con el dedo
+// ---------- AR: posición y altura reales ----------
+let xrSession = null, xrPose = null, needAlign = false;
+const xrPos = new THREE.Vector3(), xrQ = new THREE.Quaternion(), worldInvQ = new THREE.Quaternion();
+navigator.xr?.isSessionSupported?.('immersive-ar').then(ok => { if (ok) $('ar').hidden = false; }).catch(() => {});
+$('ar').onclick = async () => {
+  try {
+    const s = await navigator.xr.requestSession('immersive-ar', {requiredFeatures: ['local'], optionalFeatures: ['dom-overlay'], domOverlay: {root: $('xrui')}});
+    renderer.xr.setReferenceSpaceType('local');
+    await renderer.xr.setSession(s);
+    xrSession = s; needAlign = true; $('xrui').classList.add('on');
+    $('xgrid').style.display = $('grid').style.display;
+    s.addEventListener('end', onXREnd);
+    if (!s.domOverlayState) s.addEventListener('select', () => toggleRec());   // sin botones: tocar la pantalla graba
+    say(s.domOverlayState ? 'Apuntá hacia la escena y tocá Recentrar. Caminá: la cámara te sigue.' : 'Tocá la pantalla para grabar y otra vez para cortar.', 6000);
+  } catch (err) { say('No se pudo abrir la realidad aumentada en este celular.'); }
+};
+$('xrui').addEventListener('beforexrselect', e => e.preventDefault());
+$('xcen').onclick = () => { needAlign = true; };
+$('xout').onclick = () => xrSession?.end();
+let pendingVideo = false;
+function onXREnd(){
+  xrSession = null; $('xrui').classList.remove('on');
+  world.position.set(0,0,0); world.quaternion.identity();
+  if (recording) { recording = false; $('rec').classList.remove('live'); $('xrec').classList.remove('live'); pendingVideo = true; }
+  resize();
+  if (pendingVideo) { pendingVideo = false; setTimeout(finishTake, 300); }
+}
+function alignWorld(){     // la posición del celular pasa a ser la posición inicial elegida
+  const f = new THREE.Vector3(0,0,-1).applyQuaternion(xrQ);
+  const yaw0 = Math.atan2(-f.x, -f.z);
+  world.quaternion.setFromAxisAngle(UP, yaw0 - homeYaw);
+  world.position.copy(xrPos).sub(homePos.clone().applyQuaternion(world.quaternion));
+  needAlign = false;
+}
+
+function recenter(){
+  if (xrSession) { needAlign = true; return; }
+  if (!(gyroOn && ori)) { yaw = homeYaw; return; }
+  const f = new THREE.Vector3(0,0,-1).applyQuaternion(gyroQuat());
+  yawOff = homeYaw - Math.atan2(-f.x, -f.z);
+}
+$('cbtn').onclick = recenter;
+$('gridb').onclick = () => { const on = $('grid').style.display !== 'block'; $('grid').style.display = on ? 'block' : 'none'; $('gridb').classList.toggle('on', on); };
+
+// ---------- dedo, joystick, altura ----------
 let look = null;
 vf.addEventListener('pointerdown', e => { look = {id: e.pointerId, x: e.clientX, y: e.clientY}; });
 addEventListener('pointermove', e => {
@@ -221,8 +288,6 @@ addEventListener('pointermove', e => {
   if (gyroOn && gyroOK) yawOff += dx*s; else { yaw += dx*s; pitch = THREE.MathUtils.clamp(pitch + dy*s, -1.55, 1.55); }
 });
 addEventListener('pointerup', e => { if (look?.id === e.pointerId) look = null; });
-
-// joystick y altura
 const joy = $('joy'), knob = $('knob'); let jv = {x:0, y:0}, jid = null, hv = 0;
 joy.addEventListener('pointerdown', e => { e.stopPropagation(); jid = e.pointerId; joy.setPointerCapture(jid); moveJoy(e); });
 joy.addEventListener('pointermove', e => { if (e.pointerId === jid) moveJoy(e); });
@@ -239,79 +304,137 @@ for (const [id, v] of [['up', 1], ['dn', -1]]) {
   for (const ev of ['pointerup','pointerleave','pointercancel']) b.addEventListener(ev, () => hv = 0);
 }
 
-// ---------- grabación ----------
-let t = 0, recording = false, path = [], rec = null, chunks = [], blob = null, ext = 'webm';
-const say = (txt, ms = 4000) => { const m = $('msg'); m.textContent = txt; m.style.display = 'block'; clearTimeout(say.h); say.h = setTimeout(() => m.style.display = 'none', ms); };
-$('rec').onclick = () => recording ? stopRec() : countdown();
-function countdown(){
-  let n = 3; const c = $('count'); c.style.display = 'grid'; c.textContent = n;
-  const h = setInterval(() => { n--; if (n) c.textContent = n; else { clearInterval(h); c.style.display = 'none'; startRec(); } }, 800);
-}
+// ---------- grabación: se graba el recorrido; el video se arma después, sin saltos ----------
+let t = 0, recording = false, path = [], blob = null, rendering = false;
+function toggleRec(){ recording ? stopRec() : startRec(); }
+$('rec').onclick = toggleRec; $('xrec').onclick = toggleRec;
 function startRec(){
-  t = 0; path = []; chunks = []; recording = true; $('rec').classList.add('live');
-  try {
-    const stream = renderer.domElement.captureStream(30);
-    const type = ['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'].find(x => MediaRecorder.isTypeSupported?.(x));
-    ext = type?.includes('mp4') ? 'mp4' : 'webm';
-    rec = new MediaRecorder(stream, type ? {mimeType: type, videoBitsPerSecond: 8e6} : undefined);
-    rec.ondataavailable = e => e.data.size && chunks.push(e.data);
-    rec.onstop = showResult; rec.start(250);
-  } catch (err) { rec = null; say('Este navegador no graba video; se guarda igual el recorrido de cámara.'); }
+  t = 0; path = []; recording = true;
+  $('rec').classList.add('live'); $('xrec').classList.add('live');
 }
-function stopRec(){ recording = false; $('rec').classList.remove('live'); $('bar').style.width = '0'; if (rec && rec.state !== 'inactive') rec.stop(); else showResult(); }
+function stopRec(){
+  recording = false; $('rec').classList.remove('live'); $('xrec').classList.remove('live'); $('bar').style.width = '0';
+  if (xrSession) { pendingVideo = true; xrSession.end(); return; }
+  finishTake();
+}
+function finishTake(){ if (path.length > 1) makeVideo(); else say('La toma quedó vacía.'); }
+const lp = new THREE.Vector3(), lq = new THREE.Quaternion();
+function sampleRecord(srcPos, srcQ){   // guarda la pose en coordenadas de la escena (sin el desplazamiento del AR)
+  worldInvQ.copy(world.quaternion).invert();
+  lp.copy(srcPos).sub(world.position).applyQuaternion(worldInvQ);
+  lq.copy(worldInvQ).multiply(srcQ); if (level) leveled(lq);
+  path.push({t: +t.toFixed(4), p: [lp.x, lp.y, lp.z], q: [lq.x, lq.y, lq.z, lq.w]});
+}
+function poseAt(time, pos, q){
+  let lo = 0, hi = path.length - 1;
+  if (time <= path[0].t) { pos.fromArray(path[0].p); q.fromArray(path[0].q); return; }
+  if (time >= path[hi].t) { pos.fromArray(path[hi].p); q.fromArray(path[hi].q); return; }
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (path[m].t <= time) lo = m; else hi = m; }
+  const a = path[lo], b = path[hi], k = (time - a.t)/(b.t - a.t || 1);
+  pos.fromArray(a.p).lerp(tmpV.fromArray(b.p), k);
+  q.fromArray(a.q).slerp(new THREE.Quaternion().fromArray(b.q), k);
+}
 function pathJSON(){
+  const toB = p => [+p[0].toFixed(4), +(-p[2]).toFixed(4), +p[1].toFixed(4)];
   return JSON.stringify({
-    nota: 'Posición en metros en coordenadas de Blender (x este, y norte, z arriba). Rotación: cuaternión de three.js (y arriba), convertir al importar.',
-    duracion: DUR, fps_escena: FPS, lente_mm: lensMM, sensor_mm: 36, aspecto: '9:16',
-    cuadros: path
+    nota: 'p: metros en coordenadas de Blender (x este, y norte, z arriba). q: cuaternión x,y,z,w de three.js (y arriba, cámara mira a -z): convertir al importar.',
+    escena: 'estacionamiento', lente_mm: lensMM, sensor_mm: 36, aspecto: '9:16', nivelado: level,
+    cuadros: path.map(s => ({t: s.t, p: toB(s.p), q: s.q.map(v => +v.toFixed(5))}))
   });
 }
-function showResult(){
-  blob = chunks.length ? new Blob(chunks, {type: chunks[0].type}) : null;
-  if (blob) $('play').src = URL.createObjectURL(blob);
-  $('play').style.display = blob ? '' : 'none';
-  $('info').textContent = `${path.length} muestras de cámara · ${(path.at(-1)?.t ?? 0).toFixed(1)} s · lente ${lensMM} mm`;
-  $('res').style.display = 'flex';
+
+async function makeVideo(){
+  const dur = path.at(-1).t, N = Math.max(1, Math.round(dur*OUT_FPS));
+  $('res').style.display = 'flex'; $('play').hidden = true; for (const id of ['acts','acts2','foot']) $(id).hidden = true;
+  $('ptxt').hidden = $('prog').hidden = false; $('prog').firstChild.style.width = '0';
+  $('info').textContent = `${dur.toFixed(1)} s · lente ${lensMM} mm`;
+  renderer.setAnimationLoop(null); rendering = true;
+  renderer.setPixelRatio(1); renderer.setSize(OUT_W, OUT_H, false);
+  const fov0 = cam.fov, pos0 = cam.position.clone(), q0b = cam.quaternion.clone();
+  cam.fov = fovOf(lensMM); cam.aspect = 9/16; cam.updateProjectionMatrix();
+  try {
+    if (!('VideoEncoder' in window)) throw new Error('sin VideoEncoder');
+    let codec = null;
+    for (const c of ['avc1.640028','avc1.4d0028','avc1.42002a']) {
+      const s = await VideoEncoder.isConfigSupported({codec: c, width: OUT_W, height: OUT_H, bitrate: 8e6, framerate: OUT_FPS});
+      if (s.supported) { codec = c; break; }
+    }
+    if (!codec) throw new Error('sin H.264');
+    const muxer = new Mp4Muxer.Muxer({target: new Mp4Muxer.ArrayBufferTarget(), video: {codec: 'avc', width: OUT_W, height: OUT_H, frameRate: OUT_FPS}, fastStart: 'in-memory'});
+    let fail = null;
+    const enc = new VideoEncoder({output: (ch, meta) => muxer.addVideoChunk(ch, meta), error: e => fail = e});
+    enc.configure({codec, width: OUT_W, height: OUT_H, bitrate: 8e6, framerate: OUT_FPS});
+    for (let i = 0; i < N; i++) {
+      if (fail) throw fail;
+      const time = i/OUT_FPS;
+      poseAt(time, cam.position, cam.quaternion); animate(Math.min(time, DUR));
+      renderer.render(scene, cam);
+      const fr = new VideoFrame(renderer.domElement, {timestamp: Math.round(i*1e6/OUT_FPS), duration: Math.round(1e6/OUT_FPS)});
+      enc.encode(fr, {keyFrame: i % 60 === 0}); fr.close();
+      if (enc.encodeQueueSize > 4) await new Promise(r => enc.addEventListener('dequeue', r, {once: true}));
+      if (i % 5 === 0) { $('prog').firstChild.style.width = (i/N*100) + '%'; await new Promise(r => setTimeout(r)); }
+    }
+    await enc.flush(); muxer.finalize();
+    blob = new Blob([muxer.target.buffer], {type: 'video/mp4'});
+  } catch (err) {
+    blob = null; say('Este navegador no puede armar el MP4; se guarda igual el recorrido.');
+  }
+  cam.fov = fov0; cam.position.copy(pos0); cam.quaternion.copy(q0b); cam.updateProjectionMatrix();
+  rendering = false; renderer.setPixelRatio(Math.min(1.5, devicePixelRatio)); resize(); renderer.setAnimationLoop(loop);
+  $('ptxt').hidden = $('prog').hidden = true;
+  if (blob) { $('play').src = URL.createObjectURL(blob); $('play').hidden = false; }
+  for (const id of ['acts','acts2','foot']) $(id).hidden = false;
 }
 async function save(filename, data){
   let d = null; try { d = await window.claude?.use?.('downloads'); } catch {}
   if (d) { try { await d.save({filename, data}); return; } catch { say('No se pudo guardar el archivo.'); return; } }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(data); a.download = filename; a.click();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(data); a.download = filename; document.body.append(a); a.click(); a.remove();
 }
-$('dlv').onclick = () => blob ? save(`Toma celular.${ext}`, blob) : say('No hay video en esta toma.');
+$('dlv').onclick = () => blob ? save('Toma celular.mp4', blob) : say('No hay video en esta toma.');
 $('dlj').onclick = () => save('Recorrido camara.json', new Blob([pathJSON()], {type: 'application/json'}));
 $('cpj').onclick = async () => { try { await navigator.clipboard.writeText(pathJSON()); say('Recorrido copiado.'); } catch { say('No se pudo copiar.'); } };
 $('again').onclick = () => { $('res').style.display = 'none'; $('play').pause(); t = 0; };
+$('lensre').onclick = () => { const L = [18,24,35,50,85]; setLens(L[(L.indexOf(lensMM)+1) % L.length]); makeVideo(); };
 
 // ---------- bucle ----------
-const clock = new THREE.Clock(), fwd = new THREE.Vector3(), right = new THREE.Vector3();
-function loop(){
-  const dt = Math.min(clock.getDelta(), 0.05);
+let last = performance.now();
+const fwd = new THREE.Vector3(), right = new THREE.Vector3();
+function loop(time, frame){
+  const now = performance.now(), dt = Math.min((now - last)/1000, 0.05); last = now;
   t += dt;
   if (recording && t >= DUR) stopRec();
   if (!recording && t > DUR) t = 0;
   animate(Math.min(t, DUR));
 
-  if (gyroOn && gyroOK && ori) cam.quaternion.copy(qy.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, yawOff).multiply(gyroQuat()));
-  else cam.rotation.set(pitch, yaw, 0, 'YXZ');
+  if (frame && xrSession) {
+    const pose = frame.getViewerPose(renderer.xr.getReferenceSpace());
+    if (pose) {
+      const {position: P, orientation: O} = pose.transform;
+      xrPos.set(P.x, P.y, P.z); xrQ.set(O.x, O.y, O.z, O.w);
+      if (needAlign) alignWorld();
+      if (recording) sampleRecord(xrPos, xrQ);
+      worldInvQ.copy(world.quaternion).invert();
+      const h = tmpV.copy(xrPos).sub(world.position).applyQuaternion(worldInvQ).y;
+      $('xhud').innerHTML = `${recording ? '<b>● REC</b> ' : ''}${t.toFixed(1)} s · altura ${h.toFixed(2)} m · sale con ${lensMM} mm`;
+    }
+    renderer.render(scene, cam);
+    return;
+  }
 
+  if (gyroOn && gyroOK && ori) { cam.quaternion.copy(qy.setFromAxisAngle(UP, yawOff).multiply(gyroQuat())); if (level) leveled(cam.quaternion); }
+  else cam.rotation.set(pitch, yaw, 0, 'YXZ');
   if (jv.x || jv.y || hv) {
-    cam.getWorldDirection(fwd); fwd.y = 0; fwd.normalize(); right.crossVectors(fwd, cam.up).normalize();
+    cam.getWorldDirection(fwd); fwd.y = 0; fwd.normalize(); right.crossVectors(fwd, UP).normalize();
     cam.position.addScaledVector(fwd, -jv.y*1.6*dt).addScaledVector(right, jv.x*1.6*dt);
     cam.position.y = Math.max(0.1, cam.position.y + hv*0.9*dt);
   }
+  if (recording) { sampleRecord(cam.position, cam.quaternion); $('bar').style.width = (t/DUR*100) + '%'; }
   renderer.render(scene, cam);
-
-  const p = cam.position, q = cam.quaternion;
-  if (recording) {
-    path.push({t: +t.toFixed(3), p: [+p.x.toFixed(3), +(-p.z).toFixed(3), +p.y.toFixed(3)], q: [q.x, q.y, q.z, q.w].map(v => +v.toFixed(5)), mm: lensMM});
-    $('bar').style.width = (t/DUR*100) + '%';
-  }
-  $('hud').innerHTML = `${recording ? '<b>● REC</b> ' : ''}${t.toFixed(1)} s · ${lensMM} mm · altura ${p.y.toFixed(2)} m${gyroOn && gyroOK ? ' · giroscopio' : ''}`;
-  requestAnimationFrame(loop);
+  $('hud').innerHTML = `${recording ? '<b>● REC</b> ' : ''}${t.toFixed(1)} s · ${lensMM} mm · altura ${cam.position.y.toFixed(2)} m${gyroOn && gyroOK ? ' · giroscopio' : ''}`;
 }
+resize();
 applyPreset('libre');
-loop();
+renderer.setAnimationLoop(loop);
 }
 </script>
 </body>
