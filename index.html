@@ -307,8 +307,12 @@ async function startSlam(){
   sst('Cargando el rastreo (4 MB)…');
   try {
     try { if (typeof DeviceOrientationEvent?.requestPermission === 'function') await DeviceOrientationEvent.requestPermission(); } catch {}
-    const [{AlvaAR}, stream] = await Promise.all([import(ALVA),
-      navigator.mediaDevices.getUserMedia({video: {facingMode: 'environment', width: {ideal: 1280}, height: {ideal: 720}}, audio: false})]);
+    let stream, AlvaAR;
+    try { stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'environment', width: {ideal: 1280}, height: {ideal: 720}}, audio: false}); }
+    catch (e) { stopSlam(); return say(`Chrome no dio la cámara (${e.name}). Abrí la página en Chrome (menú ⋮ → Abrir en Chrome) y permití la cámara.`, 12000); }
+    sst('Cámara lista. Cargando el rastreo (4 MB)…');
+    try { ({AlvaAR} = await import(ALVA)); }
+    catch (e) { stream.getTracks().forEach(k => k.stop()); stopSlam(); return say('No se pudo bajar la librería de rastreo. Revisá la conexión y probá de nuevo.', 10000); }
     const video = document.createElement('video'); video.playsInline = true; video.muted = true; video.srcObject = stream; await video.play();
     const W = 270, H = 480, cv = $('slamcv'); cv.width = W; cv.height = H;
     const ctx = cv.getContext('2d', {willReadFrequently: true});
@@ -317,7 +321,7 @@ async function startSlam(){
     Aset = false; havePw = false; everTracked = false; slamNeedAlign = true; calA = null; $('scal').textContent = 'Medir escala';
     sst('Mové el celular de costado, despacio, apuntando a muebles o cosas con detalle.', 'bad');
   } catch (err) {
-    stopSlam(); say('No se pudo abrir la cámara o cargar el rastreo. Revisá el permiso de cámara de Chrome para este sitio.', 9000);
+    stopSlam(); say(`El rastreo no pudo arrancar (${err?.name || err}).`, 10000);
   }
 }
 function stopSlam(){
