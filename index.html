@@ -266,7 +266,7 @@ $('ar').onclick = async () => {
     s.addEventListener('end', onXREnd);
     if (!s.domOverlayState) s.addEventListener('select', toggleRec);   // sin botones: tocar la pantalla graba
     say(s.domOverlayState ? 'Apuntá hacia donde querés mirar y tocá Recentrar. Caminá: la cámara te sigue.' : 'Tocá la pantalla para grabar y otra vez para cortar.', 7000);
-  } catch { say('No se pudo abrir la cámara. Revisá el permiso de cámara de Chrome para este sitio.', 8000); }
+  } catch { startSlam(); }      // Chrome dice que tiene AR pero el celular no tiene ARCore: pasa al rastreo por cámara
 };
 $('xrui').addEventListener('beforexrselect', e => e.preventDefault());
 $('xcen').onclick = () => { needAlign = true; };
