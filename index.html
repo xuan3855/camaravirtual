@@ -4,14 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Cámara virtual celular</title>
-<meta name="claude:search" content="Visor de cámara virtual (con rastreo por cámara para celulares sin ARCore) para previsualizar planos de cine sobre escenas 3D grises (estacionamiento de noche, sala de monitoreo). Se elige escena y posición, se camina con el celular como si se filmara (realidad aumentada con posición, altura y escala), o se gira el celular o se arrastra con el dedo; se graba una toma y se baja el video y el recorrido de cámara. Parecido a un previs o cámara virtual con rastreo.">
+<meta name="claude:search" content="Visor de cámara virtual para previsualizar planos de cine sobre escenas 3D grises (estacionamiento de noche, sala de monitoreo). Se elige escena y posición y se camina con el celular como si se filmara: el movimiento se rastrea con la cámara del teléfono (motor 8th Wall o AlvaAR) o con la realidad aumentada del sistema. Se graba la toma y se baja el video y el recorrido de cámara. Parecido a un previs o cámara virtual con rastreo.">
 <style>
 :root{color-scheme:dark;--bg:#0b0d10;--ink:#eef1f4;--dim:#9aa3ad;--acc:#ff3b30;--line:#2a3038}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.4 Inter,system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none}
-button,select{font:inherit;color:var(--ink);background:#1a1f26;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 12px}
-button:focus-visible,select:focus-visible{outline:2px solid #fff}
+button,select,input{font:inherit;color:var(--ink);background:#1a1f26;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 12px}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #fff}
 button.on{background:#fff;color:#000}
+input{user-select:text;-webkit-user-select:text}
+a{color:#8ab4ff}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -21,9 +23,13 @@ button.on{background:#fff;color:#000}
 #top{position:fixed;inset:0 0 auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:6px;padding:8px;z-index:5;background:linear-gradient(#0b0d10f2 70%,#0b0d1000)}
 #top select{width:100%}
 #ar{grid-column:1/-1;background:var(--acc);border-color:var(--acc);font-weight:700;font-size:16px;min-height:48px}
-#set{position:fixed;inset:118px 8px auto;z-index:6;background:#12161cf5;border:1px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:10px}
+body.slam #ar{display:none}
+#set{position:fixed;inset:118px 8px auto;z-index:14;background:#12161cf7;border:1px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:10px;max-height:calc(100dvh - 150px);overflow-y:auto;touch-action:pan-y}
+body.slam #set{top:64px;max-height:calc(100dvh - 90px)}
 #set .r{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-#set .r span{width:64px;color:var(--dim);font-size:13px}
+#set .r>span{width:62px;color:var(--dim);font-size:13px}
+#set input{width:68px;font-size:16px;padding:0 8px}
+#set small,#set p{color:var(--dim);font-size:12.5px;margin:0}
 #stage{position:fixed;inset:0;display:grid;place-items:center}
 #vf{position:relative;aspect-ratio:9/16;height:min(100dvh,177.78vw);max-width:100vw;background:#000}
 #vf canvas{width:100%!important;height:100%!important;display:block}
@@ -41,28 +47,12 @@ button.on{background:#fff;color:#000}
 .rec.live{border-radius:18px}
 #side{display:flex;flex-direction:column;gap:8px}
 #side button{width:56px;min-height:48px;padding:0}
-#msg{position:fixed;left:50%;top:124px;transform:translateX(-50%);z-index:40;background:#000d;border:1px solid var(--line);padding:10px 14px;border-radius:10px;font-size:15px;width:max-content;max-width:92vw;display:none;text-align:center}
+#msg{position:fixed;left:50%;top:124px;transform:translateX(-50%);z-index:60;background:#000e;border:1px solid var(--line);padding:10px 14px;border-radius:10px;font-size:15px;width:max-content;max-width:92vw;display:none;text-align:center}
 #xrui{position:fixed;inset:0;display:none;z-index:10}
 #xrui.on{display:block}
 #xtop{position:absolute;inset:12px 12px auto;display:flex;gap:8px;justify-content:space-between}
 #xhud{position:absolute;left:12px;top:70px;font:700 15px/1.3 Inter,system-ui;text-shadow:0 1px 4px #000}
 #xbot{position:absolute;inset:auto 0 28px;display:flex;justify-content:center}
-#slam{position:fixed;inset:auto 0 0;z-index:12;display:none;flex-direction:column;gap:8px;padding:10px 12px 16px;background:linear-gradient(#0b0d1000,#0b0d10ee 30%)}
-body.slam #slam{display:flex}
-body.slam #bot,body.slam #hud{display:none}
-#slamcv{position:fixed;right:10px;top:122px;width:90px;height:160px;border:2px solid #fff6;border-radius:8px;z-index:12;display:none;background:#000}
-body.slam #slamcv{display:block}
-#sst{font:700 15px/1.3 Inter,system-ui;text-shadow:0 1px 4px #000}
-#sst.ok{color:#4cd964}#sst.bad{color:#ffcc00}
-#slam .r{display:flex;gap:8px;align-items:center;justify-content:space-between}
-#slam .r2{display:flex;gap:6px;flex-wrap:wrap}
-#caldist{width:64px;font:inherit;color:var(--ink);background:#1a1f26;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 8px;font-size:16px}
-#res{position:fixed;inset:0;z-index:30;background:#0b0d10f5;display:none;flex-direction:column;gap:10px;align-items:center;justify-content:center;padding:16px;touch-action:auto}
-#res video{max-height:56dvh;max-width:100%;aspect-ratio:9/16;background:#000;border-radius:10px}
-#res .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-#res p{margin:0;color:var(--dim);font-size:14px;text-align:center;max-width:420px}
-#prog{width:min(320px,80vw);height:8px;border-radius:4px;background:#222;overflow:hidden}
-#prog i{display:block;height:100%;width:0;background:var(--acc)}
 </style>
 <div id="stage"><div id="vf"><div id="grid"></div><div id="hud"></div><div id="bar"></div></div></div>
 
@@ -75,19 +65,40 @@ body.slam #slamcv{display:block}
 
 <div id="set" hidden>
   <div class="r"><span>Lente</span><div id="lens" class="r"></div></div>
-  <div class="r"><span>Escala</span><div id="scl" class="r"></div></div>
+  <div class="r"><span>Escala</span><div id="scl" class="r"></div><small>1:2 = un paso tuyo son dos en la escena</small></div>
   <div class="r"><span>Cámara</span><button id="lvl" class="on">Horizonte derecho</button><button id="gridb">Tercios</button></div>
-  <div class="r"><span>Rastreo</span><small style="color:var(--dim)">Por cámara: AlvaAR (GPLv3, github.com/alanross/AlvaAR)</small></div>
-  <div class="r"><span>Sin AR</span><button id="gbtn">Giroscopio</button><button id="cbtn">Recentrar</button></div>
+  <div class="r"><span>Pulso</span><div id="stab" class="r"></div></div>
+  <div class="r"><span>Motor</span><div id="mot" class="r"></div></div>
+  <div class="r"><span>Medida</span><div id="met" class="r"></div></div>
+  <div class="r"><span>Tu altura</span><input id="phh" type="number" inputmode="decimal" step="0.05" min="0.3" max="2.2" aria-label="Altura a la que sostenés el celular, en metros"><small>m, a la que sostenés el celular</small></div>
+  <div class="r"><span>Pasos</span><input id="caldist" type="number" inputmode="decimal" step="0.5" min="0.5" value="2" aria-label="Metros a caminar para medir"><small>m</small><button id="scal">Medir</button><button id="fres">Restablecer</button><small id="fineTxt"></small></div>
+  <div class="r"><span>Sin caminar</span><button id="gbtn">Giroscopio</button><button id="cbtn">Recentrar</button></div>
+  <div class="r"><span>Ayuda</span><button id="diagb">Diagnóstico</button></div>
+  <p>Rastreo: 8th Wall Engine © 2026 Niantic Spatial, Inc., usado bajo el <a href="https://github.com/8thwall/engine/blob/main/LICENSE" target="_blank" rel="noopener">XR Engine License Agreement</a>; se ofrece “tal cual”, sin garantías. Motor básico: <a href="https://github.com/alanross/AlvaAR" target="_blank" rel="noopener">AlvaAR</a> (GPLv3).</p>
 </div>
 
 <div id="msg"></div>
-<canvas id="slamcv"></canvas>
+
+<style>
+#cv8,#slamcv{position:fixed;right:10px;top:64px;width:90px;height:160px;border:2px solid #fff6;border-radius:8px;z-index:12;display:none;background:#000}
+body.slam[data-eng="8w"] #cv8,body.slam[data-eng="alva"] #slamcv{display:block}
+#slam{position:fixed;inset:auto 0 0;z-index:12;display:none;flex-direction:column;gap:10px;padding:10px 14px 18px;background:linear-gradient(#0b0d1000,#0b0d10f0 35%)}
+body.slam #slam{display:flex}
+body.slam #bot,body.slam #hud{display:none}
+#sst{font:700 15px/1.35 Inter,system-ui;text-shadow:0 1px 4px #000;white-space:pre-line;min-height:2.7em}
+#sst.ok{color:#4cd964}#sst.bad{color:#ffcc00}
+#slam .r{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
+#slam .l{display:flex;gap:6px;flex-wrap:wrap}
+#sout{justify-self:end}
+#sarr{background:#fff;color:#000;font-weight:700}
+</style>
+<canvas id="cv8"></canvas><canvas id="slamcv"></canvas>
 <div id="slam">
-  <div id="sst">Cargando…</div>
+  <div id="sst"></div>
   <div class="r">
-    <div class="r2"><button id="scen">Recentrar</button><button id="scal">Medir escala</button><input id="caldist" type="number" inputmode="decimal" step="0.1" min="0.3" value="1" aria-label="Metros a caminar"><button id="sout">Salir</button></div>
+    <div class="l"><button id="scen">Recentrar</button><button id="sarr" hidden>Llegué</button></div>
     <button id="srec" class="rec" aria-label="Grabar toma"></button>
+    <button id="sout">Salir</button>
   </div>
 </div>
 
@@ -102,6 +113,33 @@ body.slam #slamcv{display:block}
   <div id="xtop"><button id="xcen">Recentrar</button><button id="xscl">Escala 1:1</button><button id="xout">Salir</button></div>
   <div id="xhud"></div>
   <div id="xbot"><button id="xrec" class="rec" aria-label="Grabar toma"></button></div>
+</div>
+
+<style>
+#dlg{position:fixed;inset:0;z-index:50;background:#000b;display:grid;place-items:center;padding:16px;touch-action:pan-y;overflow-y:auto}
+#dlg .card{background:#12161c;border:1px solid var(--line);border-radius:14px;padding:18px;max-width:420px;display:grid;gap:10px}
+#dlg h2{margin:0;font-size:20px}
+#dlg p{margin:0;color:var(--dim);font-size:14px}
+#dlg button{min-height:48px;font-weight:700}
+#pick8{background:var(--acc);border-color:var(--acc)}
+#pickX{font-weight:400;background:none}
+#res{position:fixed;inset:0;z-index:30;background:#0b0d10f5;display:none;flex-direction:column;gap:10px;align-items:center;justify-content:center;padding:16px;touch-action:auto}
+#res video{max-height:56dvh;max-width:100%;aspect-ratio:9/16;background:#000;border-radius:10px}
+#res .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#res p{margin:0;color:var(--dim);font-size:14px;text-align:center;max-width:420px}
+#prog{width:min(320px,80vw);height:8px;border-radius:4px;background:#222;overflow:hidden}
+#prog i{display:block;height:100%;width:0;background:var(--acc)}
+</style>
+<div id="dlg" hidden>
+  <div class="card">
+    <h2>Motor de rastreo</h2>
+    <p>Este celular no tiene la realidad aumentada de Google, así que el movimiento se calcula mirando por la cámara. Elegí con qué motor.</p>
+    <button id="pick8">Activar 8th Wall (recomendado)</button>
+    <p>Motor profesional de Niantic Spatial, gratis y de código cerrado. Al activarlo aceptás su <a href="https://github.com/8thwall/engine/blob/main/LICENSE" target="_blank" rel="noopener">licencia (XR Engine License Agreement)</a>: no permite usarlo en un producto pago cuyo valor dependa del motor, y se ofrece “tal cual”, sin garantías.</p>
+    <button id="pickA">Usar el básico (AlvaAR)</button>
+    <p>Código abierto (GPLv3). Menos preciso, y hay que medir los pasos a mano.</p>
+    <button id="pickX">Cancelar</button>
+  </div>
 </div>
 
 <div id="res">
@@ -130,10 +168,16 @@ const FPS = 24, OUT_FPS = 30, OUT_W = 720, OUT_H = 1280, LENSES = [18,24,35,50,8
 const B = (x, y, z = 0) => new THREE.Vector3(x, z, -y);          // Blender (z arriba) -> three (y arriba)
 const vf = $('vf');
 const say = (txt, ms = 5000) => { const m = $('msg'); m.textContent = txt; m.style.display = 'block'; clearTimeout(say.h); say.h = setTimeout(() => m.style.display = 'none', ms); };
+const store = {
+  get: k => { try { return localStorage.getItem('cv_' + k); } catch { return null; } },
+  set: (k, v) => { try { v === '' ? localStorage.removeItem('cv_' + k) : localStorage.setItem('cv_' + k, v); } catch {} }
+};
+const btns = (box, items, on) => box.replaceChildren(...items.map(([v, label]) => { const b = document.createElement('button'); b.textContent = label; b.dataset.v = v; b.onclick = () => on(v); return b; }));
+const mark = (box, v) => box.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === String(v)));
 let DUR = 15, esc = null, escId = '';
 
 // ---------- render ----------
-const renderer = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true});
+const renderer = new THREE.WebGLRenderer({antialias: true});
 renderer.setPixelRatio(Math.min(1.5, devicePixelRatio));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.xr.enabled = true;
@@ -156,7 +200,7 @@ let rendering = false;
 function resize(){ if (renderer.xr.isPresenting || rendering) return; const r = vf.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); }
 addEventListener('resize', resize);
 
-// ---------- escenas: se arman desde un archivo de datos ----------
+// ---------- escenas: se arman desde datos ----------
 let people = [];
 function build(d){
   world.remove(content); content = new THREE.Group(); world.add(content); people = [];
@@ -209,13 +253,11 @@ $('esc').onchange = e => loadScene(e.target.value);
 // ---------- cámara ----------
 let lensMM = 24, scaleK = 1;
 const fovOf = mm => 2*Math.atan(18/mm)*180/Math.PI;
-const mark = (box, v) => box.querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.v === v));
 const setLens = mm => { lensMM = mm; cam.fov = fovOf(mm); cam.updateProjectionMatrix(); mark($('lens'), mm); };
-const setScale = k => { scaleK = k; mark($('scl'), k); $('xscl').textContent = `Escala 1:${k}`; if (xrSession) needAlign = true; };
-$('lens').append(...LENSES.map(mm => Object.assign(document.createElement('button'), {textContent: mm, onclick: () => setLens(mm)})));
-$('lens').querySelectorAll('button').forEach((b, i) => b.dataset.v = LENSES[i]);
-$('scl').append(...SCALES.map(k => Object.assign(document.createElement('button'), {textContent: `1:${k}`, onclick: () => setScale(k)})));
-$('scl').querySelectorAll('button').forEach((b, i) => b.dataset.v = SCALES[i]);
+const setScale = k => { scaleK = k; mark($('scl'), k); $('xscl').textContent = `Escala 1:${k}`; if (xrSession) needAlign = true; walk.needAlign = true; };
+btns($('lens'), LENSES.map(mm => [mm, mm]), setLens);
+btns($('scl'), SCALES.map(k => [k, `1:${k}`]), setScale);
+const closeSet = () => { $('set').hidden = true; $('setb').classList.remove('on'); };
 $('setb').onclick = () => { $('set').hidden = !$('set').hidden; $('setb').classList.toggle('on', !$('set').hidden); };
 
 let yaw = 0, pitch = 0, homeYaw = 0; const homePos = new THREE.Vector3();
@@ -224,7 +266,7 @@ function applyPreset(i){
   const d = B(...s.l).sub(homePos).normalize();
   yaw = homeYaw = Math.atan2(-d.x, -d.z); pitch = Math.asin(d.y); setLens(s.mm); recenter();
 }
-$('preset').onchange = e => { applyPreset(+e.target.value); slamNeedAlign = true; };
+$('preset').onchange = e => applyPreset(+e.target.value);
 
 let level = true;
 const UP = new THREE.Vector3(0,1,0), tmpM = new THREE.Matrix4(), tmpV = new THREE.Vector3(), ZERO = new THREE.Vector3();
@@ -235,7 +277,7 @@ function leveled(q){       // horizonte derecho: saca el giro lateral, conserva 
 $('lvl').onclick = () => { level = !level; $('lvl').classList.toggle('on', level); };
 $('gridb').onclick = () => { const on = $('grid').style.display !== 'block'; $('grid').style.display = $('xgrid').style.display = on ? 'block' : 'none'; $('gridb').classList.toggle('on', on); };
 
-// giroscopio (sin AR)
+// giroscopio (sin caminar)
 let gyroOn = false, gyroOK = false, ori = null, yawOff = 0;
 const zee = new THREE.Vector3(0,0,1), q1 = new THREE.Quaternion(-Math.SQRT1_2,0,0,Math.SQRT1_2);
 const eul = new THREE.Euler(), q0 = new THREE.Quaternion(), qg = new THREE.Quaternion(), qy = new THREE.Quaternion();
@@ -253,21 +295,117 @@ $('gbtn').onclick = async () => {
   } else { gyroOn = false; $('gbtn').classList.remove('on'); const f = new THREE.Vector3(0,0,-1).applyQuaternion(cam.quaternion); yaw = Math.atan2(-f.x,-f.z); pitch = Math.asin(f.y); }
 };
 
-// ---------- AR: posición y altura reales ----------
+// ---------- caminar: lo común a todos los motores ----------
+// Cada motor deja en trk la pose del celular en su propio espacio (y arriba, metros aproximados).
+const trk = {q: new THREE.Quaternion(), p: new THREE.Vector3(), has: false, status: '', reason: '', extra: '', n: 0};
+const walk = {engine: null, needAlign: true, snap: true, yawDiff: 0, p0: new THREE.Vector3(), lastP: new THREE.Vector3(), lastOK: false, fine: 1, tau: 0.06, wasNormal: false, calA: null};
+const fineBy = {'8w': 1, alva: 0.1};
+const tq = new THREE.Quaternion(), tp = new THREE.Vector3(), qYaw = new THREE.Quaternion(), fv = new THREE.Vector3();
+let tok = 0, metric = store.get('metric') === '1', phoneH = Math.min(2.2, Math.max(0.3, parseFloat(store.get('phh')) || 1.4)), diag = false;
+const pr = () => walk.engine ? 1 : Math.min(1.5, devicePixelRatio);
+function lite(){ if (rendering) return; renderer.setPixelRatio(pr()); sun.castShadow = !walk.engine; resize(); }
+/*WALK-MATH-START*/
+function walkTarget(q, p, st, home, hYaw, fine, k, outQ, outP){
+  if (st.lastOK && fv.copy(p).sub(st.lastP).length()*fine > 0.5) st.p0.add(fv);      // salto del rastreo: se absorbe
+  st.lastP.copy(p); st.lastOK = true;
+  if (st.needAlign) {                 // donde está el celular pasa a ser la posición inicial elegida
+    fv.set(0,0,-1).applyQuaternion(q);
+    if (Math.abs(fv.y) > 0.9) { const s = -Math.sign(fv.y); fv.set(0,1,0).applyQuaternion(q).multiplyScalar(s); }   // mirando al piso o al techo
+    st.yawDiff = hYaw - Math.atan2(-fv.x, -fv.z); st.p0.copy(p); st.needAlign = false; st.snap = true;
+  }
+  qYaw.setFromAxisAngle(UP, st.yawDiff);
+  outQ.copy(qYaw).multiply(q);
+  outP.copy(p).sub(st.p0).multiplyScalar(fine*k).applyQuaternion(qYaw).add(home);
+}
+/*WALK-MATH-END*/
+function applyWalk(dt){
+  if (!trk.has) return;
+  if (trk.status === 'NORMAL' && !walk.wasNormal) { walk.wasNormal = true; walk.needAlign = true; }
+  walkTarget(trk.q, trk.p, walk, homePos, homeYaw, walk.fine, scaleK, tq, tp);
+  if (level) leveled(tq);
+  if (tp.y < 0.05) tp.y = 0.05;
+  if (walk.snap) { cam.position.copy(tp); cam.quaternion.copy(tq); walk.snap = false; return; }
+  cam.position.lerp(tp, 1 - Math.exp(-dt/walk.tau)); cam.quaternion.slerp(tq, 1 - Math.exp(-dt/(walk.tau*0.6)));
+}
+let sstLast = '', fpsN = 0, fpsT = 0, fpsV = 0;
+const sst = (txt, cls = '') => { if (txt + cls === sstLast) return; sstLast = txt + cls; const e = $('sst'); e.textContent = txt; e.className = cls; };
+const HINT = {
+  INITIALIZING: 'Iniciando: mové el celular de costado, despacio, apuntando a cosas con detalle.',
+  RELOCALIZING: 'Reubicando: volvé a apuntar a lo que veías, despacio.',
+  TOO_MUCH_MOTION: 'Muy rápido: mové el celular más despacio.',
+  NOT_ENOUGH_TEXTURE: 'Poco detalle: apuntá a muebles o cosas con textura, con más luz.'
+};
+function walkStatus(now){
+  if (now - fpsT > 1000) { fpsV = Math.round((trk.n - fpsN)*1000/(now - fpsT)); fpsN = trk.n; fpsT = now; }
+  if (!trk.has) return;
+  const rec = recording ? `● REC ${t.toFixed(1)} s · ` : '';
+  let s, cls = 'bad';
+  if (trk.status === 'NORMAL') { s = `${rec}Rastreando · altura ${cam.position.y.toFixed(2)} m · ${lensMM} mm`; cls = 'ok'; }
+  else if (trk.reason === 'INITIALIZING' && walk.engine === '8w' && metric) s = rec + 'Calibrando la escala: mové el celular hacia adelante y atrás, despacio.';
+  else s = rec + (HINT[trk.reason] || 'Iniciando el rastreo…') + (trk.extra ? ` (${trk.extra})` : '');
+  if (diag) s += `\n${walk.engine} ${trk.status || '-'}/${trk.reason || '-'} · p ${trk.p.x.toFixed(2)} ${trk.p.y.toFixed(2)} ${trk.p.z.toFixed(2)} · ${fpsV} fps · ×${walk.fine.toFixed(2)}`;
+  sst(s, cls);
+}
+const showFine = () => { $('fineTxt').textContent = walk.engine ? `×${walk.fine.toFixed(2)}` : ''; };
+function enterUI(engine){
+  Object.assign(walk, {engine, needAlign: true, wasNormal: false, lastOK: false, calA: null, fine: fineBy[engine] ?? 1});
+  Object.assign(trk, {has: false, status: '', reason: '', extra: ''}); trk.p.set(0,0,0); trk.q.identity(); tok++;
+  document.body.classList.add('slam'); document.body.dataset.eng = engine; $('sarr').hidden = true;
+  closeSet(); lite(); showFine();
+}
+function exitWalk(){
+  const e = walk.engine; if (!e) return;
+  if (recording) stopRec();
+  walk.engine = null;
+  if (e === '8w') stop8w(); else if (e === 'alva') stopAlva();
+  document.body.classList.remove('slam'); lite(); showFine();
+  fv.set(0,0,-1).applyQuaternion(cam.quaternion); yaw = Math.atan2(-fv.x, -fv.z); pitch = Math.asin(THREE.MathUtils.clamp(fv.y, -1, 1));
+}
+const restartWalk = () => { exitWalk(); setTimeout(() => $('ar').click(), 400); };
+function recenter(){
+  if (xrSession) { needAlign = true; return; }
+  if (walk.engine) { walk.needAlign = true; return; }
+  if (!(gyroOn && ori)) { yaw = homeYaw; return; }
+  const f = new THREE.Vector3(0,0,-1).applyQuaternion(gyroQuat());
+  yawOff = homeYaw - Math.atan2(-f.x, -f.z);
+}
+$('cbtn').onclick = () => { cam.position.copy(homePos); recenter(); };
+$('scen').onclick = recenter;
+$('sout').onclick = exitWalk;
+// medir los pasos: se camina una distancia conocida y se ajusta el factor
+const calM = () => Math.max(0.3, parseFloat($('caldist').value) || 2);
+$('scal').onclick = () => {
+  if (!walk.engine || !trk.has || trk.status !== 'NORMAL') return say('Entrá a Caminar y esperá a que diga "Rastreando".');
+  walk.calA = trk.p.clone(); closeSet(); $('sarr').hidden = false;
+  say(`Caminá ${calM()} m en línea recta, sin dejar de apuntar a cosas, y tocá "Llegué".`, 9000);
+};
+$('sarr').onclick = () => {
+  const d = Math.hypot(trk.p.x - walk.calA.x, trk.p.z - walk.calA.z); walk.calA = null; $('sarr').hidden = true;
+  if (d < 1e-3) return say('No se registró movimiento. Probá de nuevo.');
+  walk.fine = fineBy[walk.engine] = calM()/d; walk.needAlign = true; showFine();
+  say(`Pasos ajustados (×${walk.fine.toFixed(2)}). Volviste a la posición inicial.`, 6000);
+};
+$('fres').onclick = () => { fineBy['8w'] = 1; fineBy.alva = 0.1; if (walk.engine) { walk.fine = fineBy[walk.engine] ?? 1; walk.needAlign = true; } showFine(); };
+btns($('stab'), [[0.06, 'Mano'], [0.2, 'Steadicam'], [0.5, 'Grúa']], v => { walk.tau = v; mark($('stab'), v); }); mark($('stab'), 0.06);
+$('diagb').onclick = () => { diag = !diag; $('diagb').classList.toggle('on', diag); };
+$('phh').value = phoneH;
+$('phh').onchange = e => { phoneH = Math.min(2.2, Math.max(0.3, parseFloat(e.target.value) || 1.4)); e.target.value = phoneH; store.set('phh', String(phoneH)); if (walk.engine === '8w') restartWalk(); };
+
+// ---------- motor 1: realidad aumentada del sistema (celulares con ARCore) ----------
 let xrSession = null, needAlign = false, pendingVideo = false;
 const xrPos = new THREE.Vector3(), xrQ = new THREE.Quaternion(), worldInvQ = new THREE.Quaternion();
-$('ar').onclick = async () => {
-  if (!(navigator.xr && await navigator.xr.isSessionSupported('immersive-ar').catch(() => false))) return startSlam();
+async function startXR(){
   try {
     const s = await navigator.xr.requestSession('immersive-ar', {requiredFeatures: ['local'], optionalFeatures: ['dom-overlay'], domOverlay: {root: $('xrui')}});
     renderer.xr.setReferenceSpaceType('local');
     await renderer.xr.setSession(s);
-    xrSession = s; needAlign = true; $('xrui').classList.add('on'); $('set').hidden = true; $('setb').classList.remove('on');
+    xrSession = s; needAlign = true; $('xrui').classList.add('on'); closeSet();
     s.addEventListener('end', onXREnd);
     if (!s.domOverlayState) s.addEventListener('select', toggleRec);   // sin botones: tocar la pantalla graba
     say(s.domOverlayState ? 'Apuntá hacia donde querés mirar y tocá Recentrar. Caminá: la cámara te sigue.' : 'Tocá la pantalla para grabar y otra vez para cortar.', 7000);
-  } catch { startSlam(); }      // Chrome dice que tiene AR pero el celular no tiene ARCore: pasa al rastreo por cámara
-};
+    return true;
+  } catch { return false; }
+}
 $('xrui').addEventListener('beforexrselect', e => e.preventDefault());
 $('xcen').onclick = () => { needAlign = true; };
 $('xscl').onclick = () => setScale(SCALES[(SCALES.indexOf(scaleK) + 1) % SCALES.length]);
@@ -279,108 +417,151 @@ function onXREnd(){
   resize();
   if (pendingVideo) { pendingVideo = false; setTimeout(finishTake, 300); }
 }
-function alignWorld(){     // donde está el celular pasa a ser la posición inicial elegida
+function alignWorld(){
   const f = new THREE.Vector3(0,0,-1).applyQuaternion(xrQ);
   world.scale.setScalar(1/scaleK);
   world.quaternion.setFromAxisAngle(UP, Math.atan2(-f.x, -f.z) - homeYaw);
   world.position.copy(xrPos).sub(homePos.clone().multiplyScalar(1/scaleK).applyQuaternion(world.quaternion));
   needAlign = false;
 }
-function recenter(){
-  if (xrSession) { needAlign = true; return; }
-  if (!(gyroOn && ori)) { yaw = homeYaw; return; }
-  const f = new THREE.Vector3(0,0,-1).applyQuaternion(gyroQuat());
-  yawOff = homeYaw - Math.atan2(-f.x, -f.z);
-}
-$('cbtn').onclick = () => { cam.position.copy(homePos); recenter(); };
 
-// ---------- rastreo por cámara (AlvaAR), para celulares sin ARCore ----------
-const ALVA = 'https://cdn.jsdelivr.net/gh/alanross/AlvaAR@7796af500ee92001ac2a9888363ff64d7a3bee75/dist/alva_ar.js';
-let slam = null, slamState = 'off', slamScale = 1, calA = null, slamNeedAlign = true, yawDiff = 0, lastSlam = 0, everTracked = false;
-const sq = new THREE.Quaternion(), sp = new THREE.Vector3(), A = new THREE.Quaternion(), qYaw = new THREE.Quaternion();
-const pw = new THREE.Vector3(), p0 = new THREE.Vector3(), mtx = new THREE.Matrix4(), qtmp = new THREE.Quaternion();
-let Aset = false, havePw = false;
-const sst = (txt, cls = '') => { const e = $('sst'); e.textContent = txt; e.className = cls; };
-async function startSlam(){
-  if (!navigator.mediaDevices?.getUserMedia) return say('Este navegador no da acceso a la cámara. Abrí el link en Chrome.', 8000);
-  document.body.classList.add('slam'); $('set').hidden = true; $('setb').classList.remove('on');
-  sst('Cargando el rastreo (4 MB)…');
+// ---------- motor 2: 8th Wall (rastreo por cámara y sensores, sin ARCore) ----------
+const XR_URL = 'https://cdn.jsdelivr.net/npm/@8thwall/engine-binary@1.0.0/dist/xr.js';
+const w8 = {loading: null, mods: false, running: false};
+function load8w(){
+  return w8.loading ??= new Promise((res, rej) => {
+    if (window.XR8) return res();
+    const fail = why => { w8.loading = null; rej(new Error(why)); };
+    addEventListener('xrloaded', () => res(), {once: true});
+    const s = document.createElement('script');
+    s.src = XR_URL; s.async = true; s.crossOrigin = 'anonymous'; s.setAttribute('data-preload-chunks', 'slam');
+    s.onerror = () => fail('red');
+    document.head.append(s);
+    setTimeout(() => { if (!window.XR8) fail('tiempo'); }, 90000);
+  });
+}
+const mod8 = {
+  name: 'previs',
+  onStart: () => { window.XR8.XrController.updateCameraProjectionMatrix({origin: {x: 0, y: phoneH, z: 0}, facing: {w: 1, x: 0, y: 0, z: 0}}); },
+  onUpdate: ({processCpuResult}) => {
+    const r = processCpuResult && processCpuResult.reality;
+    if (!r || !r.rotation || !r.position || walk.engine !== '8w') return;
+    trk.q.set(r.rotation.x, r.rotation.y, r.rotation.z, r.rotation.w); trk.p.set(r.position.x, r.position.y, r.position.z);
+    trk.status = r.trackingStatus || ''; trk.reason = r.trackingReason || ''; trk.has = true; trk.n++;
+  },
+  onCameraStatusChange: ({status, reason}) => {
+    if (walk.engine !== '8w') return;
+    if (status === 'requesting') sst('Abriendo la cámara…');
+    else if (status === 'hasVideo') sst('Iniciando el rastreo…');
+    else if (status === 'failed') setTimeout(() => { exitWalk(); say(reason === 'DENY_CAMERA' ? 'Chrome no dio la cámara. Permitila para este sitio y probá de nuevo.' : `No se pudo abrir la cámara (${reason}).`, 10000); });
+  },
+  onException: e => { console.error(e); say(`Error del motor 8th Wall: ${e?.message || e}`, 12000); }
+};
+async function start8w(){
+  enterUI('8w'); const my = tok; sst('Cargando el motor 8th Wall (unos 7 MB la primera vez)…');
+  try { await load8w(); }
+  catch { if (my === tok) { exitWalk(); say('No se pudo bajar el motor 8th Wall. Revisá la conexión o elegí el motor básico en Ajustes.', 10000); } return; }
+  if (my !== tok || walk.engine !== '8w') return;   // salió mientras cargaba
+  const X = window.XR8;
   try {
-    try { if (typeof DeviceOrientationEvent?.requestPermission === 'function') await DeviceOrientationEvent.requestPermission(); } catch {}
-    let stream, AlvaAR;
-    try { stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'environment', width: {ideal: 1280}, height: {ideal: 720}}, audio: false}); }
-    catch (e) { stopSlam(); return say(`Chrome no dio la cámara (${e.name}). Abrí la página en Chrome (menú ⋮ → Abrir en Chrome) y permití la cámara.`, 12000); }
-    sst('Cámara lista. Cargando el rastreo (4 MB)…');
-    try { ({AlvaAR} = await import(ALVA)); }
-    catch (e) { stream.getTracks().forEach(k => k.stop()); stopSlam(); return say('No se pudo bajar la librería de rastreo. Revisá la conexión y probá de nuevo.', 10000); }
+    const MOBILE = X.XrConfig.device().MOBILE;
+    if (!X.XrDevice.isDeviceBrowserCompatible({allowedDevices: MOBILE})) { exitWalk(); return say('8th Wall no es compatible con este navegador. Elegí el motor básico en Ajustes.', 10000); }
+    if (!w8.mods) {
+      X.XrController.configure({scale: metric ? 'absolute' : 'responsive'});
+      X.addCameraPipelineModules([X.GlTextureRenderer.pipelineModule(), X.XrController.pipelineModule(), mod8]);
+      w8.mods = true;
+    }
+    const cv = $('cv8'); cv.width = 180; cv.height = 320;
+    X.run({canvas: cv, allowedDevices: MOBILE, cameraConfig: {direction: X.XrConfig.camera().BACK}});
+    w8.running = true;
+  } catch (e) { console.error(e); exitWalk(); say(`El motor 8th Wall no pudo arrancar: ${e?.message || e}`, 12000); }
+}
+function stop8w(){ if (!w8.running) return; w8.running = false; try { window.XR8.stop(); } catch (e) { console.warn(e); } }
+
+// ---------- motor 3: AlvaAR (básico, código abierto) ----------
+const ALVA = 'https://cdn.jsdelivr.net/gh/alanross/AlvaAR@7796af500ee92001ac2a9888363ff64d7a3bee75/dist/alva_ar.js';
+let slam = null, lastSlam = 0, Aset = false;
+const sq = new THREE.Quaternion(), sp = new THREE.Vector3(), A = new THREE.Quaternion(), mtx = new THREE.Matrix4(), qtmp = new THREE.Quaternion(), qA = new THREE.Quaternion(), qB = new THREE.Quaternion();
+async function startAlva(){
+  if (!navigator.mediaDevices?.getUserMedia) return say('Este navegador no da acceso a la cámara. Abrí el link en Chrome.', 8000);
+  enterUI('alva'); const my = tok; sst('Abriendo la cámara…');
+  let stream, AlvaAR;
+  const mine = () => my === tok && walk.engine === 'alva';
+  try { stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'environment', width: {ideal: 1280}, height: {ideal: 720}}, audio: false}); }
+  catch (e) { if (mine()) { exitWalk(); say(`Chrome no dio la cámara (${e.name}). Permitila para este sitio y probá de nuevo.`, 12000); } return; }
+  const drop = () => stream.getTracks().forEach(k => k.stop());
+  if (!mine()) return drop();
+  sst('Cargando el rastreo básico (4 MB)…');
+  try { ({AlvaAR} = await import(ALVA)); }
+  catch { drop(); if (mine()) { exitWalk(); say('No se pudo bajar el rastreo básico. Revisá la conexión y probá de nuevo.', 10000); } return; }
+  try {
     const video = document.createElement('video'); video.playsInline = true; video.muted = true; video.srcObject = stream; await video.play();
     const W = 270, H = 480, cv = $('slamcv'); cv.width = W; cv.height = H;
-    const ctx = cv.getContext('2d', {willReadFrequently: true});
     const alva = await AlvaAR.Initialize(W, H, 50);
-    slam = {alva, video, ctx, W, H, stream};
-    Aset = false; havePw = false; everTracked = false; slamNeedAlign = true; calA = null; $('scal').textContent = 'Medir escala';
-    sst('Mové el celular de costado, despacio, apuntando a muebles o cosas con detalle.', 'bad');
-  } catch (err) {
-    stopSlam(); say(`El rastreo no pudo arrancar (${err?.name || err}).`, 10000);
-  }
+    if (!mine()) return drop();
+    slam = {alva, video, ctx: cv.getContext('2d', {willReadFrequently: true}), W, H, stream}; Aset = false;
+  } catch (e) { drop(); if (mine()) { exitWalk(); say(`El rastreo básico no pudo arrancar (${e?.name || e}).`, 10000); } }
 }
-function stopSlam(){
-  slam?.stream.getTracks().forEach(k => k.stop()); slam = null; slamState = 'off';
-  document.body.classList.remove('slam'); if (recording) stopRec();
-}
+function stopAlva(){ slam?.stream.getTracks().forEach(k => k.stop()); slam = null; }
 function slamStep(now){
   if (!slam || slam.video.readyState < 2 || now - lastSlam < 30) return;
   lastSlam = now;
   const {video: v, ctx, W, H, alva} = slam, vw = v.videoWidth, vh = v.videoHeight;
   const s = Math.max(W/vw, H/vh), dw = vw*s, dh = vh*s;
   ctx.drawImage(v, (W-dw)/2, (H-dh)/2, dw, dh);
-  const tA = performance.now(), pose = alva.findCameraPose(ctx.getImageData(0, 0, W, H)), ms = Math.round(performance.now() - tA);
+  const pose = alva.findCameraPose(ctx.getImageData(0, 0, W, H)); trk.n++;
   if (pose) {
-    // misma conversión que alva_ar_three.js
-    mtx.fromArray(pose); qtmp.setFromRotationMatrix(mtx);
+    mtx.fromArray(pose); qtmp.setFromRotationMatrix(mtx);           // misma conversión que alva_ar_three.js
     sq.set(-qtmp.x, qtmp.y, qtmp.z, qtmp.w); sp.set(pose[12], -pose[13], -pose[14]);
-    if (ori) {      // alinea el mundo del rastreo con la gravedad usando el giroscopio
-      const Ai = gyroQuat().clone().multiply(sq.clone().invert());
-      if (!Aset) { A.copy(Ai); Aset = true; } else A.slerp(Ai, 0.03);
+    if (ori) {                       // alinea el mapa del rastreo con la gravedad usando el giroscopio
+      qA.copy(gyroQuat()).multiply(qB.copy(sq).invert());
+      if (!Aset) { A.copy(qA); Aset = true; } else A.slerp(qA, 0.03);
     } else if (!Aset) { A.identity(); Aset = true; }
-    pw.copy(sp).applyQuaternion(A); havePw = true; everTracked = true; slamState = 'ok';
+    trk.p.copy(sp).applyQuaternion(A); trk.status = 'NORMAL'; trk.reason = ''; trk.extra = '';
+    if (!ori) { trk.q.copy(A).multiply(sq); trk.has = true; }
   } else {
-    slamState = everTracked ? 'lost' : 'init';
+    if (trk.status === 'NORMAL') Aset = false;       // al volver, el mapa puede ser otro
     const dots = alva.getFramePoints(); ctx.fillStyle = '#fff';
     for (const d of dots) ctx.fillRect(d.x, d.y, 2, 2);
-    if (slamState === 'init') sst(`Iniciando · ${dots.length} puntos · ${ms} ms. Mové el celular de costado, despacio, apuntando a cosas con detalle.`, 'bad');
+    trk.reason = trk.status ? 'RELOCALIZING' : 'INITIALIZING'; if (trk.status === 'NORMAL') trk.status = 'LIMITED';
+    trk.extra = `${dots.length} puntos`;
+    if (!trk.has) sst(`${HINT.INITIALIZING} (${trk.extra})`, 'bad');
   }
-  if (slamNeedAlign && havePw) {
-    const q = ori ? gyroQuat() : qtmp.copy(A).multiply(sq);
-    const f = tmpV.set(0,0,-1).applyQuaternion(q);
-    yawDiff = homeYaw - Math.atan2(-f.x, -f.z); p0.copy(pw); slamNeedAlign = false;
-  }
-  qYaw.setFromAxisAngle(UP, yawDiff);
-  cam.quaternion.copy(qYaw).multiply(ori ? gyroQuat() : qtmp.copy(A).multiply(sq));
-  if (level) leveled(cam.quaternion);
-  if (havePw) cam.position.copy(pw).sub(p0).multiplyScalar(slamScale*scaleK).applyQuaternion(qYaw).add(homePos);
-  const cal = slamScale === 1 ? 'escala sin medir' : 'escala medida';
-  if (slamState === 'ok') sst(`${recording ? '● REC ' : ''}Rastreando · ${cal} · altura ${cam.position.y.toFixed(2)} m`, 'ok');
-  else if (slamState === 'lost') sst('Perdido: volvé a apuntar a lo que veías, despacio.', 'bad');
+  if (ori) { trk.q.copy(gyroQuat()); trk.has = true; }       // el giro sale del giroscopio: responde al instante
 }
-$('scen').onclick = () => { slamNeedAlign = true; };
-$('sout').onclick = stopSlam;
-$('srec').onclick = () => toggleRec();
-$('scal').onclick = () => {
-  if (!havePw) return say('Primero tiene que estar rastreando.');
-  if (!calA) { calA = pw.clone(); $('scal').textContent = 'Llegué'; say(`Caminá en línea recta ${$('caldist').value} m sin dejar de apuntar a cosas, y tocá Llegué.`, 8000); return; }
-  const d = Math.hypot(pw.x - calA.x, pw.z - calA.z), m = parseFloat($('caldist').value) || 1;
-  calA = null; $('scal').textContent = 'Medir escala';
-  if (d < 1e-4) return say('No se registró movimiento; probá de nuevo.');
-  slamScale = m/d; slamNeedAlign = true;
-  say(`Escala medida. Volviste a la posición inicial de la escena.`, 5000);
+
+// ---------- elección del motor ----------
+const xrOK = async () => !!(navigator.xr && !store.get('noxr') && await navigator.xr.isSessionSupported('immersive-ar').catch(() => false));
+const markMotor = () => mark($('mot'), store.get('motor') || (navigator.xr && !store.get('noxr') ? 'xr' : ''));
+const openDlg = () => { $('dlg').hidden = false; };
+const closeDlg = () => { $('dlg').hidden = true; };
+$('ar').onclick = async () => {
+  if (walk.engine || xrSession) return;
+  const m = store.get('motor');
+  if (m === '8w') return start8w();
+  if (m === 'alva') return startAlva();
+  if (await xrOK()) { if (await startXR()) return; store.set('noxr', '1'); markMotor(); }   // Chrome dice que hay AR pero falta ARCore
+  openDlg();
 };
+$('pick8').onclick = () => { store.set('motor', '8w'); store.set('ok8w', '1'); markMotor(); closeDlg(); start8w(); };
+$('pickA').onclick = () => { store.set('motor', 'alva'); markMotor(); closeDlg(); startAlva(); };
+$('pickX').onclick = closeDlg;
+btns($('mot'), [['8w', '8th Wall'], ['alva', 'Básico'], ...(navigator.xr ? [['xr', 'AR del sistema']] : [])], v => {
+  if (v === '8w' && !store.get('ok8w')) { closeSet(); return openDlg(); }
+  if (v === 'xr') { store.set('motor', ''); store.set('noxr', ''); } else store.set('motor', v);
+  markMotor(); if (walk.engine) restartWalk();
+});
+btns($('met'), [['r', 'Por tu altura'], ['m', 'Métrica (calibra)']], v => {
+  metric = v === 'm'; store.set('metric', metric ? '1' : ''); mark($('met'), v);
+  say(w8.mods ? 'Se aplica al recargar la página.' : (metric ? 'Al entrar a Caminar, mové el celular adelante y atrás hasta que calibre.' : 'Listo.'), 6000);
+});
+mark($('met'), metric ? 'm' : 'r'); markMotor();
 
 // ---------- dedo, joystick, altura ----------
 let look = null;
 vf.addEventListener('pointerdown', e => { look = {id: e.pointerId, x: e.clientX, y: e.clientY}; });
 addEventListener('pointermove', e => {
-  if (!look || e.pointerId !== look.id) return;
+  if (!look || e.pointerId !== look.id || walk.engine) return;
   const dx = e.clientX - look.x, dy = e.clientY - look.y; look.x = e.clientX; look.y = e.clientY;
   const s = 0.0045 * (24/lensMM)**0.5;
   if (gyroOn && gyroOK) yawOff -= dx*s; else { yaw -= dx*s; pitch = THREE.MathUtils.clamp(pitch - dy*s, -1.55, 1.55); }
@@ -406,7 +587,7 @@ for (const [id, v] of [['up', 1], ['dn', -1]]) {
 let t = 0, recording = false, path = [], blob = null;
 const liveUI = on => { for (const id of ['rec','xrec','srec']) $(id).classList.toggle('live', on); if (!on) $('bar').style.width = '0'; };
 function toggleRec(){ recording ? stopRec() : startRec(); }
-$('rec').onclick = toggleRec; $('xrec').onclick = toggleRec;
+$('rec').onclick = toggleRec; $('xrec').onclick = toggleRec; $('srec').onclick = toggleRec;
 function startRec(){ t = 0; path = []; recording = true; liveUI(true); }
 function stopRec(){
   recording = false; liveUI(false);
@@ -436,7 +617,6 @@ function pathJSON(){
     cuadros: path.map(s => ({t: s.t, p: [+s.p[0].toFixed(4), +(-s.p[2]).toFixed(4), +s.p[1].toFixed(4)], q: s.q.map(v => +v.toFixed(5))}))
   });
 }
-window.previs = {pathJSON};
 
 async function makeVideo(){
   const dur = path.at(-1).t, N = Math.max(1, Math.round(dur*OUT_FPS));
@@ -444,7 +624,7 @@ async function makeVideo(){
   $('ptxt').hidden = $('prog').hidden = false; $('prog').firstChild.style.width = '0';
   $('info').textContent = `${esc.nombre} · ${dur.toFixed(1)} s · lente ${lensMM} mm`;
   renderer.setAnimationLoop(null); rendering = true;
-  renderer.setPixelRatio(1); renderer.setSize(OUT_W, OUT_H, false);
+  renderer.setPixelRatio(1); renderer.setSize(OUT_W, OUT_H, false); sun.castShadow = true;
   const pos0 = cam.position.clone(), q0b = cam.quaternion.clone();
   cam.fov = fovOf(lensMM); cam.aspect = 9/16; cam.updateProjectionMatrix();
   try {
@@ -472,7 +652,7 @@ async function makeVideo(){
     blob = new Blob([muxer.target.buffer], {type: 'video/mp4'});
   } catch { blob = null; say('Este navegador no puede armar el MP4; se guarda igual el recorrido.'); }
   cam.position.copy(pos0); cam.quaternion.copy(q0b);
-  rendering = false; renderer.setPixelRatio(Math.min(1.5, devicePixelRatio)); resize(); renderer.setAnimationLoop(loop);
+  rendering = false; lite(); renderer.setAnimationLoop(loop);
   $('ptxt').hidden = $('prog').hidden = true;
   if (blob) { $('play').src = URL.createObjectURL(blob); $('play').hidden = false; }
   for (const id of ['acts','acts2','foot']) $(id).hidden = false;
@@ -485,7 +665,7 @@ async function save(filename, data){
 $('dlv').onclick = () => blob ? save('Toma celular.mp4', blob) : say('No hay video en esta toma.');
 $('dlj').onclick = () => save('Recorrido camara.json', new Blob([pathJSON()], {type: 'application/json'}));
 $('cpj').onclick = async () => { try { await navigator.clipboard.writeText(pathJSON()); say('Recorrido copiado.'); } catch { say('No se pudo copiar.'); } };
-$('again').onclick = () => { $('res').style.display = 'none'; $('play').pause(); t = 0; };
+$('again').onclick = () => { $('res').style.display = 'none'; $('play').pause(); t = 0; walk.needAlign = true; };   // cada toma arranca en la posición elegida
 $('lensre').onclick = () => { setLens(LENSES[(LENSES.indexOf(lensMM)+1) % LENSES.length]); makeVideo(); };
 
 // ---------- bucle ----------
@@ -512,18 +692,27 @@ function loop(time, frame){
     renderer.render(scene, cam);
     return;
   }
-  if (slam) slamStep(now);
-  else if (gyroOn && gyroOK && ori) { cam.quaternion.copy(qy.setFromAxisAngle(UP, yawOff).multiply(gyroQuat())); if (level) leveled(cam.quaternion); }
-  else cam.rotation.set(pitch, yaw, 0, 'YXZ');
-  if (!slam && (jv.x || jv.y || hv)) {
-    cam.getWorldDirection(fwd); fwd.y = 0; fwd.normalize(); right.crossVectors(fwd, UP).normalize();
-    cam.position.addScaledVector(fwd, -jv.y*1.6*dt).addScaledVector(right, jv.x*1.6*dt);
-    cam.position.y = Math.max(0.1, cam.position.y + hv*0.9*dt);
+  if (walk.engine) {
+    if (walk.engine === 'alva') slamStep(now);
+    applyWalk(dt); walkStatus(now);
+  } else {
+    if (gyroOn && gyroOK && ori) { cam.quaternion.copy(qy.setFromAxisAngle(UP, yawOff).multiply(gyroQuat())); if (level) leveled(cam.quaternion); }
+    else cam.rotation.set(pitch, yaw, 0, 'YXZ');
+    if (jv.x || jv.y || hv) {
+      cam.getWorldDirection(fwd); fwd.y = 0; fwd.normalize(); right.crossVectors(fwd, UP).normalize();
+      cam.position.addScaledVector(fwd, -jv.y*1.6*dt).addScaledVector(right, jv.x*1.6*dt);
+      cam.position.y = Math.max(0.1, cam.position.y + hv*0.9*dt);
+    }
+    $('hud').innerHTML = `${tag} · ${lensMM} mm · altura ${cam.position.y.toFixed(2)} m`;
   }
   if (recording) { sampleRecord(cam.position, cam.quaternion); $('bar').style.width = (t/DUR*100) + '%'; }
   renderer.render(scene, cam);
-  $('hud').innerHTML = `${tag} · ${lensMM} mm · altura ${cam.position.y.toFixed(2)} m`;
 }
+let errLast = '';
+const showErr = m => { if (m && m !== errLast) { errLast = m; say(`Error: ${m}`, 9000); } };
+addEventListener('error', e => showErr(e.message));
+addEventListener('unhandledrejection', e => showErr(e.reason?.message || String(e.reason)));
+window.previs = {pathJSON, trk, walk, cam, homePos, homeYaw: () => homeYaw};
 resize(); setScale(1);
 $('esc').replaceChildren(...Object.entries(ESC).map(([id, e]) => new Option(e.nombre, id)));
 loadScene(Object.keys(ESC)[0]);
