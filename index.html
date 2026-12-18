@@ -48,6 +48,12 @@ body.slam #set{top:64px;max-height:calc(100dvh - 90px)}
 #side{display:flex;flex-direction:column;gap:8px}
 #side button{width:56px;min-height:48px;padding:0}
 #msg{position:fixed;left:50%;top:124px;transform:translateX(-50%);z-index:60;background:#000e;border:1px solid var(--line);padding:10px 14px;border-radius:10px;font-size:15px;width:max-content;max-width:92vw;display:none;text-align:center}
+#zoom{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);z-index:13;display:flex;gap:6px;padding:4px;border-radius:24px;background:#0008}
+body.slam #zoom{bottom:182px}
+#zoom button{min-height:40px;min-width:46px;padding:0 8px;border-radius:20px;background:#0000;border:0;font-weight:700;font-size:14px}
+#zoom button.on{background:#fff;color:#000}
+#zbadge{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);z-index:13;background:#000a;padding:8px 14px;border-radius:20px;font:700 18px/1 Inter,system-ui;pointer-events:none;opacity:0;transition:opacity .3s}
+#zbadge.on{opacity:1}
 #xrui{position:fixed;inset:0;display:none;z-index:10}
 #xrui.on{display:block}
 #xtop{position:absolute;inset:12px 12px auto;display:flex;gap:8px;justify-content:space-between}
@@ -78,6 +84,7 @@ body.slam #set{top:64px;max-height:calc(100dvh - 90px)}
 </div>
 
 <div id="msg"></div>
+<div id="zoom" aria-label="Zoom"></div><div id="zbadge"></div>
 
 <style>
 #cv8,#slamcv{position:fixed;right:10px;top:64px;width:90px;height:160px;border:2px solid #fff6;border-radius:8px;z-index:12;display:none;background:#000}
@@ -253,9 +260,19 @@ $('esc').onchange = e => loadScene(e.target.value);
 // ---------- cámara ----------
 let lensMM = 24, scaleK = 1;
 const fovOf = mm => 2*Math.atan(18/mm)*180/Math.PI;
-const setLens = mm => { lensMM = mm; cam.fov = fovOf(mm); cam.updateProjectionMatrix(); mark($('lens'), mm); };
+const setLens = mm => { lensMM = mm; cam.fov = fovOf(mm); cam.updateProjectionMatrix(); mark($('lens'), mm); markZoom(); };
+// zoom como la cámara del teléfono: 1× = 24 mm; se pellizca con dos dedos o se toca .5×/1×/2×/3×
+const ZMIN = 12, ZMAX = 135, X1 = 24, ZPILLS = [0.5, 1, 2, 3];
+let zoomT = 24, zbH = 0;
+function markZoom(){ $('zoom').querySelectorAll('button').forEach(b => b.classList.toggle('on', Math.abs(lensMM/(+b.dataset.v*X1) - 1) < 0.04)); }
+function setZoom(mm, instant){
+  zoomT = Math.min(ZMAX, Math.max(ZMIN, mm)); if (instant) setLens(zoomT);
+  const z = $('zbadge'); z.textContent = `${(zoomT/X1).toFixed(1)}× · ${Math.round(zoomT)} mm`; z.classList.add('on');
+  clearTimeout(zbH); zbH = setTimeout(() => z.classList.remove('on'), 900);
+}
+btns($('zoom'), ZPILLS.map(x => [x, x === 0.5 ? '.5×' : `${x}×`]), x => setZoom(x*X1));
 const setScale = k => { scaleK = k; mark($('scl'), k); $('xscl').textContent = `Escala 1:${k}`; if (xrSession) needAlign = true; walk.needAlign = true; };
-btns($('lens'), LENSES.map(mm => [mm, mm]), setLens);
+btns($('lens'), LENSES.map(mm => [mm, mm]), mm => setZoom(mm, true));
 btns($('scl'), SCALES.map(k => [k, `1:${k}`]), setScale);
 const closeSet = () => { $('set').hidden = true; $('setb').classList.remove('on'); };
 $('setb').onclick = () => { $('set').hidden = !$('set').hidden; $('setb').classList.toggle('on', !$('set').hidden); };
@@ -264,7 +281,7 @@ let yaw = 0, pitch = 0, homeYaw = 0; const homePos = new THREE.Vector3();
 function applyPreset(i){
   const s = esc.posiciones[i]; homePos.copy(B(...s.p)); cam.position.copy(homePos);
   const d = B(...s.l).sub(homePos).normalize();
-  yaw = homeYaw = Math.atan2(-d.x, -d.z); pitch = Math.asin(d.y); setLens(s.mm); recenter();
+  yaw = homeYaw = Math.atan2(-d.x, -d.z); pitch = Math.asin(d.y); setZoom(s.mm, true); $('zbadge').classList.remove('on'); recenter();
 }
 $('preset').onchange = e => applyPreset(+e.target.value);
 
@@ -340,7 +357,7 @@ function walkStatus(now){
   if (!trk.has) return;
   const rec = recording ? `● REC ${t.toFixed(1)} s · ` : '';
   let s, cls = 'bad';
-  if (trk.status === 'NORMAL') { s = `${rec}Rastreando · altura ${cam.position.y.toFixed(2)} m · ${lensMM} mm`; cls = 'ok'; }
+  if (trk.status === 'NORMAL') { s = `${rec}Rastreando · altura ${cam.position.y.toFixed(2)} m · ${(lensMM/X1).toFixed(1)}× ${Math.round(lensMM)} mm`; cls = 'ok'; }
   else if (trk.reason === 'INITIALIZING' && walk.engine === '8w' && metric) s = rec + 'Calibrando la escala: mové el celular hacia adelante y atrás, despacio.';
   else s = rec + (HINT[trk.reason] || 'Iniciando el rastreo…') + (trk.extra ? ` (${trk.extra})` : '');
   if (diag) s += `\n${walk.engine} ${trk.status || '-'}/${trk.reason || '-'} · p ${trk.p.x.toFixed(2)} ${trk.p.y.toFixed(2)} ${trk.p.z.toFixed(2)} · ${fpsV} fps · ×${walk.fine.toFixed(2)}`;
@@ -558,15 +575,24 @@ btns($('met'), [['r', 'Por tu altura'], ['m', 'Métrica (calibra)']], v => {
 mark($('met'), metric ? 'm' : 'r'); markMotor();
 
 // ---------- dedo, joystick, altura ----------
-let look = null;
-vf.addEventListener('pointerdown', e => { look = {id: e.pointerId, x: e.clientX, y: e.clientY}; });
+let look = null, pinch = null;
+const ptrs = new Map(), pdist = () => { const [a, b] = [...ptrs.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
+vf.addEventListener('pointerdown', e => {
+  ptrs.set(e.pointerId, {x: e.clientX, y: e.clientY});
+  if (ptrs.size === 2) { pinch = {d: pdist(), mm: zoomT}; look = null; }
+  else if (ptrs.size === 1) look = {id: e.pointerId, x: e.clientX, y: e.clientY};
+});
+const ptrEnd = e => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; if (look?.id === e.pointerId) look = null; };
+addEventListener('pointercancel', ptrEnd);
 addEventListener('pointermove', e => {
+  if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, {x: e.clientX, y: e.clientY});
+  if (pinch && ptrs.size >= 2) { setZoom(pinch.mm * pdist()/pinch.d); return; }
   if (!look || e.pointerId !== look.id || walk.engine) return;
   const dx = e.clientX - look.x, dy = e.clientY - look.y; look.x = e.clientX; look.y = e.clientY;
   const s = 0.0045 * (24/lensMM)**0.5;
   if (gyroOn && gyroOK) yawOff -= dx*s; else { yaw -= dx*s; pitch = THREE.MathUtils.clamp(pitch - dy*s, -1.55, 1.55); }
 });
-addEventListener('pointerup', e => { if (look?.id === e.pointerId) look = null; });
+addEventListener('pointerup', ptrEnd);
 const joy = $('joy'), knob = $('knob'); let jv = {x:0, y:0}, jid = null, hv = 0;
 joy.addEventListener('pointerdown', e => { e.stopPropagation(); jid = e.pointerId; joy.setPointerCapture(jid); moveJoy(e); });
 joy.addEventListener('pointermove', e => { if (e.pointerId === jid) moveJoy(e); });
@@ -584,11 +610,11 @@ for (const [id, v] of [['up', 1], ['dn', -1]]) {
 }
 
 // ---------- grabación: se guarda el recorrido; el video se arma después, sin saltos ----------
-let t = 0, recording = false, path = [], blob = null;
+let t = 0, recording = false, path = [], blob = null, reF = 1;
 const liveUI = on => { for (const id of ['rec','xrec','srec']) $(id).classList.toggle('live', on); if (!on) $('bar').style.width = '0'; };
 function toggleRec(){ recording ? stopRec() : startRec(); }
 $('rec').onclick = toggleRec; $('xrec').onclick = toggleRec; $('srec').onclick = toggleRec;
-function startRec(){ t = 0; path = []; recording = true; liveUI(true); }
+function startRec(){ t = 0; path = []; reF = 1; recording = true; liveUI(true); }
 function stopRec(){
   recording = false; liveUI(false);
   if (xrSession) { pendingVideo = true; xrSession.end(); return; }
@@ -599,22 +625,23 @@ const lp = new THREE.Vector3(), lq = new THREE.Quaternion();
 function scenePos(src, out){ worldInvQ.copy(world.quaternion).invert(); return out.copy(src).sub(world.position).applyQuaternion(worldInvQ).divideScalar(world.scale.x); }
 function sampleRecord(srcPos, srcQ){   // pose en coordenadas de la escena
   scenePos(srcPos, lp); lq.copy(worldInvQ).multiply(srcQ); if (level) leveled(lq);
-  path.push({t: +t.toFixed(4), p: [lp.x, lp.y, lp.z], q: [lq.x, lq.y, lq.z, lq.w]});
+  path.push({t: +t.toFixed(4), p: [lp.x, lp.y, lp.z], q: [lq.x, lq.y, lq.z, lq.w], mm: lensMM});
 }
 const qb = new THREE.Quaternion();
-function poseAt(time, pos, q){
+function poseAt(time, pos, q){      // devuelve el lente (mm) de ese instante
   let lo = 0, hi = path.length - 1;
-  if (time <= path[0].t) { pos.fromArray(path[0].p); q.fromArray(path[0].q); return; }
-  if (time >= path[hi].t) { pos.fromArray(path[hi].p); q.fromArray(path[hi].q); return; }
+  if (time <= path[0].t) { pos.fromArray(path[0].p); q.fromArray(path[0].q); return path[0].mm; }
+  if (time >= path[hi].t) { pos.fromArray(path[hi].p); q.fromArray(path[hi].q); return path[hi].mm; }
   while (hi - lo > 1) { const m = (lo + hi) >> 1; if (path[m].t <= time) lo = m; else hi = m; }
   const a = path[lo], b = path[hi], k = (time - a.t)/(b.t - a.t || 1);
   pos.fromArray(a.p).lerp(tmpV.fromArray(b.p), k); q.fromArray(a.q).slerp(qb.fromArray(b.q), k);
+  return a.mm*Math.pow(b.mm/a.mm, k);
 }
 function pathJSON(){
   return JSON.stringify({
     nota: 'p: metros en coordenadas de Blender (x este, y norte, z arriba). q: cuaternión x,y,z,w de three.js (y arriba, la cámara mira a -z).',
-    escena: escId, lente_mm: lensMM, sensor_mm: 36, aspecto: '9:16', nivelado: level, escala: scaleK,
-    cuadros: path.map(s => ({t: s.t, p: [+s.p[0].toFixed(4), +(-s.p[2]).toFixed(4), +s.p[1].toFixed(4)], q: s.q.map(v => +v.toFixed(5))}))
+    escena: escId, lente_mm: +(path[0].mm*reF).toFixed(2), sensor_mm: 36, aspecto: '9:16', nivelado: level, escala: scaleK,
+    cuadros: path.map(s => ({t: s.t, p: [+s.p[0].toFixed(4), +(-s.p[2]).toFixed(4), +s.p[1].toFixed(4)], q: s.q.map(v => +v.toFixed(5)), mm: +(s.mm*reF).toFixed(2)}))
   });
 }
 
@@ -622,11 +649,12 @@ async function makeVideo(){
   const dur = path.at(-1).t, N = Math.max(1, Math.round(dur*OUT_FPS));
   $('res').style.display = 'flex'; $('play').hidden = true; for (const id of ['acts','acts2','foot']) $(id).hidden = true;
   $('ptxt').hidden = $('prog').hidden = false; $('prog').firstChild.style.width = '0';
-  $('info').textContent = `${esc.nombre} · ${dur.toFixed(1)} s · lente ${lensMM} mm`;
+  const mms = path.map(s => s.mm*reF), lo = Math.round(Math.min(...mms)), hi = Math.round(Math.max(...mms));
+  $('info').textContent = `${esc.nombre} · ${dur.toFixed(1)} s · lente ${lo === hi ? lo : lo + ' a ' + hi} mm`;
   renderer.setAnimationLoop(null); rendering = true;
   renderer.setPixelRatio(1); renderer.setSize(OUT_W, OUT_H, false); sun.castShadow = true;
   const pos0 = cam.position.clone(), q0b = cam.quaternion.clone();
-  cam.fov = fovOf(lensMM); cam.aspect = 9/16; cam.updateProjectionMatrix();
+  const fov0 = cam.fov; cam.aspect = 9/16;
   try {
     if (!('VideoEncoder' in window)) throw 0;
     let codec = null;
@@ -641,7 +669,7 @@ async function makeVideo(){
     for (let i = 0; i < N; i++) {
       if (fail) throw fail;
       const time = i/OUT_FPS;
-      poseAt(time, cam.position, cam.quaternion); animate(Math.min(time, DUR));
+      cam.fov = fovOf(poseAt(time, cam.position, cam.quaternion)*reF); cam.updateProjectionMatrix(); animate(Math.min(time, DUR));
       renderer.render(scene, cam);
       const fr = new VideoFrame(renderer.domElement, {timestamp: Math.round(i*1e6/OUT_FPS), duration: Math.round(1e6/OUT_FPS)});
       enc.encode(fr, {keyFrame: i % 60 === 0}); fr.close();
@@ -651,7 +679,7 @@ async function makeVideo(){
     await enc.flush(); muxer.finalize();
     blob = new Blob([muxer.target.buffer], {type: 'video/mp4'});
   } catch { blob = null; say('Este navegador no puede armar el MP4; se guarda igual el recorrido.'); }
-  cam.position.copy(pos0); cam.quaternion.copy(q0b);
+  cam.position.copy(pos0); cam.quaternion.copy(q0b); cam.fov = fov0; cam.updateProjectionMatrix();
   rendering = false; lite(); renderer.setAnimationLoop(loop);
   $('ptxt').hidden = $('prog').hidden = true;
   if (blob) { $('play').src = URL.createObjectURL(blob); $('play').hidden = false; }
@@ -666,7 +694,7 @@ $('dlv').onclick = () => blob ? save('Toma celular.mp4', blob) : say('No hay vid
 $('dlj').onclick = () => save('Recorrido camara.json', new Blob([pathJSON()], {type: 'application/json'}));
 $('cpj').onclick = async () => { try { await navigator.clipboard.writeText(pathJSON()); say('Recorrido copiado.'); } catch { say('No se pudo copiar.'); } };
 $('again').onclick = () => { $('res').style.display = 'none'; $('play').pause(); t = 0; walk.needAlign = true; };   // cada toma arranca en la posición elegida
-$('lensre').onclick = () => { setLens(LENSES[(LENSES.indexOf(lensMM)+1) % LENSES.length]); makeVideo(); };
+$('lensre').onclick = () => { const b = path[0].mm, cur = b*reF; reF = (LENSES.find(l => l > cur + 0.5) ?? LENSES[0])/b; makeVideo(); };   // cambia el lente de toda la toma, conserva los zooms
 
 // ---------- bucle ----------
 let last = performance.now();
@@ -678,6 +706,7 @@ function loop(time, frame){
   if (recording && t >= DUR) return stopRec();
   if (!recording && t > DUR) t = 0;
   animate(Math.min(t, DUR));
+  if (Math.abs(lensMM/zoomT - 1) > 0.002) setLens(lensMM*Math.pow(zoomT/lensMM, 1 - Math.exp(-dt/0.08)));
   const tag = `${recording ? '<b>● REC</b> ' : ''}${t.toFixed(1)} / ${DUR} s`;
 
   if (frame && xrSession) {
@@ -687,7 +716,7 @@ function loop(time, frame){
       xrPos.set(P.x, P.y, P.z); xrQ.set(O.x, O.y, O.z, O.w);
       if (needAlign) alignWorld();
       if (recording) sampleRecord(xrPos, xrQ);
-      $('xhud').innerHTML = `${tag} · altura ${scenePos(xrPos, tmpV).y.toFixed(2)} m · sale con ${lensMM} mm`;
+      $('xhud').innerHTML = `${tag} · altura ${scenePos(xrPos, tmpV).y.toFixed(2)} m · sale con ${Math.round(lensMM)} mm`;
     }
     renderer.render(scene, cam);
     return;
@@ -703,7 +732,7 @@ function loop(time, frame){
       cam.position.addScaledVector(fwd, -jv.y*1.6*dt).addScaledVector(right, jv.x*1.6*dt);
       cam.position.y = Math.max(0.1, cam.position.y + hv*0.9*dt);
     }
-    $('hud').innerHTML = `${tag} · ${lensMM} mm · altura ${cam.position.y.toFixed(2)} m`;
+    $('hud').innerHTML = `${tag} · ${(lensMM/X1).toFixed(1)}× ${Math.round(lensMM)} mm · altura ${cam.position.y.toFixed(2)} m`;
   }
   if (recording) { sampleRecord(cam.position, cam.quaternion); $('bar').style.width = (t/DUR*100) + '%'; }
   renderer.render(scene, cam);
