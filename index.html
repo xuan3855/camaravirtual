@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Cámara virtual celular</title>
-<meta name="claude:search" content="Visor de cámara virtual para previsualizar planos de cine sobre escenas 3D grises (estacionamiento de noche, sala de monitoreo). Se elige escena y posición, se camina con el celular como si se filmara (realidad aumentada con posición, altura y escala), o se gira el celular o se arrastra con el dedo; se graba una toma y se baja el video y el recorrido de cámara. Parecido a un previs o cámara virtual con rastreo.">
+<meta name="claude:search" content="Visor de cámara virtual (con rastreo por cámara para celulares sin ARCore) para previsualizar planos de cine sobre escenas 3D grises (estacionamiento de noche, sala de monitoreo). Se elige escena y posición, se camina con el celular como si se filmara (realidad aumentada con posición, altura y escala), o se gira el celular o se arrastra con el dedo; se graba una toma y se baja el video y el recorrido de cámara. Parecido a un previs o cámara virtual con rastreo.">
 <style>
 :root{color-scheme:dark;--bg:#0b0d10;--ink:#eef1f4;--dim:#9aa3ad;--acc:#ff3b30;--line:#2a3038}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -47,6 +47,16 @@ button.on{background:#fff;color:#000}
 #xtop{position:absolute;inset:12px 12px auto;display:flex;gap:8px;justify-content:space-between}
 #xhud{position:absolute;left:12px;top:70px;font:700 15px/1.3 Inter,system-ui;text-shadow:0 1px 4px #000}
 #xbot{position:absolute;inset:auto 0 28px;display:flex;justify-content:center}
+#slam{position:fixed;inset:auto 0 0;z-index:12;display:none;flex-direction:column;gap:8px;padding:10px 12px 16px;background:linear-gradient(#0b0d1000,#0b0d10ee 30%)}
+body.slam #slam{display:flex}
+body.slam #bot,body.slam #hud{display:none}
+#slamcv{position:fixed;right:10px;top:122px;width:90px;height:160px;border:2px solid #fff6;border-radius:8px;z-index:12;display:none;background:#000}
+body.slam #slamcv{display:block}
+#sst{font:700 15px/1.3 Inter,system-ui;text-shadow:0 1px 4px #000}
+#sst.ok{color:#4cd964}#sst.bad{color:#ffcc00}
+#slam .r{display:flex;gap:8px;align-items:center;justify-content:space-between}
+#slam .r2{display:flex;gap:6px;flex-wrap:wrap}
+#caldist{width:64px;font:inherit;color:var(--ink);background:#1a1f26;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 8px;font-size:16px}
 #res{position:fixed;inset:0;z-index:30;background:#0b0d10f5;display:none;flex-direction:column;gap:10px;align-items:center;justify-content:center;padding:16px;touch-action:auto}
 #res video{max-height:56dvh;max-width:100%;aspect-ratio:9/16;background:#000;border-radius:10px}
 #res .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
@@ -67,10 +77,19 @@ button.on{background:#fff;color:#000}
   <div class="r"><span>Lente</span><div id="lens" class="r"></div></div>
   <div class="r"><span>Escala</span><div id="scl" class="r"></div></div>
   <div class="r"><span>Cámara</span><button id="lvl" class="on">Horizonte derecho</button><button id="gridb">Tercios</button></div>
+  <div class="r"><span>Rastreo</span><small style="color:var(--dim)">Por cámara: AlvaAR (GPLv3, github.com/alanross/AlvaAR)</small></div>
   <div class="r"><span>Sin AR</span><button id="gbtn">Giroscopio</button><button id="cbtn">Recentrar</button></div>
 </div>
 
 <div id="msg"></div>
+<canvas id="slamcv"></canvas>
+<div id="slam">
+  <div id="sst">Cargando…</div>
+  <div class="r">
+    <div class="r2"><button id="scen">Recentrar</button><button id="scal">Medir escala</button><input id="caldist" type="number" inputmode="decimal" step="0.1" min="0.3" value="1" aria-label="Metros a caminar"><button id="sout">Salir</button></div>
+    <button id="srec" class="rec" aria-label="Grabar toma"></button>
+  </div>
+</div>
 
 <div id="bot">
   <div id="joy" aria-label="Mover cámara"><div id="knob"></div></div>
@@ -205,7 +224,7 @@ function applyPreset(i){
   const d = B(...s.l).sub(homePos).normalize();
   yaw = homeYaw = Math.atan2(-d.x, -d.z); pitch = Math.asin(d.y); setLens(s.mm); recenter();
 }
-$('preset').onchange = e => applyPreset(+e.target.value);
+$('preset').onchange = e => { applyPreset(+e.target.value); slamNeedAlign = true; };
 
 let level = true;
 const UP = new THREE.Vector3(0,1,0), tmpM = new THREE.Matrix4(), tmpV = new THREE.Vector3(), ZERO = new THREE.Vector3();
@@ -238,9 +257,7 @@ $('gbtn').onclick = async () => {
 let xrSession = null, needAlign = false, pendingVideo = false;
 const xrPos = new THREE.Vector3(), xrQ = new THREE.Quaternion(), worldInvQ = new THREE.Quaternion();
 $('ar').onclick = async () => {
-  if (!navigator.xr) return say('Este navegador no tiene realidad aumentada. Abrí el link en Chrome de Android (no desde WhatsApp, Instagram ni otra app).', 9000);
-  if (!await navigator.xr.isSessionSupported('immersive-ar').catch(() => false))
-    return say('Falta "Servicios de Google Play para RA". Instalalo desde Play Store, recargá esta página y probá de nuevo. Si Play Store dice que no es compatible, este celular no tiene AR.', 12000);
+  if (!(navigator.xr && await navigator.xr.isSessionSupported('immersive-ar').catch(() => false))) return startSlam();
   try {
     const s = await navigator.xr.requestSession('immersive-ar', {requiredFeatures: ['local'], optionalFeatures: ['dom-overlay'], domOverlay: {root: $('xrui')}});
     renderer.xr.setReferenceSpaceType('local');
@@ -277,6 +294,84 @@ function recenter(){
 }
 $('cbtn').onclick = () => { cam.position.copy(homePos); recenter(); };
 
+// ---------- rastreo por cámara (AlvaAR), para celulares sin ARCore ----------
+const ALVA = 'https://cdn.jsdelivr.net/gh/alanross/AlvaAR@7796af500ee92001ac2a9888363ff64d7a3bee75/dist/alva_ar.js';
+let slam = null, slamState = 'off', slamScale = 1, calA = null, slamNeedAlign = true, yawDiff = 0, lastSlam = 0, everTracked = false;
+const sq = new THREE.Quaternion(), sp = new THREE.Vector3(), A = new THREE.Quaternion(), qYaw = new THREE.Quaternion();
+const pw = new THREE.Vector3(), p0 = new THREE.Vector3(), mtx = new THREE.Matrix4(), qtmp = new THREE.Quaternion();
+let Aset = false, havePw = false;
+const sst = (txt, cls = '') => { const e = $('sst'); e.textContent = txt; e.className = cls; };
+async function startSlam(){
+  if (!navigator.mediaDevices?.getUserMedia) return say('Este navegador no da acceso a la cámara. Abrí el link en Chrome.', 8000);
+  document.body.classList.add('slam'); $('set').hidden = true; $('setb').classList.remove('on');
+  sst('Cargando el rastreo (4 MB)…');
+  try {
+    try { if (typeof DeviceOrientationEvent?.requestPermission === 'function') await DeviceOrientationEvent.requestPermission(); } catch {}
+    const [{AlvaAR}, stream] = await Promise.all([import(ALVA),
+      navigator.mediaDevices.getUserMedia({video: {facingMode: 'environment', width: {ideal: 1280}, height: {ideal: 720}}, audio: false})]);
+    const video = document.createElement('video'); video.playsInline = true; video.muted = true; video.srcObject = stream; await video.play();
+    const W = 270, H = 480, cv = $('slamcv'); cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d', {willReadFrequently: true});
+    const alva = await AlvaAR.Initialize(W, H, 50);
+    slam = {alva, video, ctx, W, H, stream};
+    Aset = false; havePw = false; everTracked = false; slamNeedAlign = true; calA = null; $('scal').textContent = 'Medir escala';
+    sst('Mové el celular de costado, despacio, apuntando a muebles o cosas con detalle.', 'bad');
+  } catch (err) {
+    stopSlam(); say('No se pudo abrir la cámara o cargar el rastreo. Revisá el permiso de cámara de Chrome para este sitio.', 9000);
+  }
+}
+function stopSlam(){
+  slam?.stream.getTracks().forEach(k => k.stop()); slam = null; slamState = 'off';
+  document.body.classList.remove('slam'); if (recording) stopRec();
+}
+function slamStep(now){
+  if (!slam || slam.video.readyState < 2 || now - lastSlam < 30) return;
+  lastSlam = now;
+  const {video: v, ctx, W, H, alva} = slam, vw = v.videoWidth, vh = v.videoHeight;
+  const s = Math.max(W/vw, H/vh), dw = vw*s, dh = vh*s;
+  ctx.drawImage(v, (W-dw)/2, (H-dh)/2, dw, dh);
+  const tA = performance.now(), pose = alva.findCameraPose(ctx.getImageData(0, 0, W, H)), ms = Math.round(performance.now() - tA);
+  if (pose) {
+    // misma conversión que alva_ar_three.js
+    mtx.fromArray(pose); qtmp.setFromRotationMatrix(mtx);
+    sq.set(-qtmp.x, qtmp.y, qtmp.z, qtmp.w); sp.set(pose[12], -pose[13], -pose[14]);
+    if (ori) {      // alinea el mundo del rastreo con la gravedad usando el giroscopio
+      const Ai = gyroQuat().clone().multiply(sq.clone().invert());
+      if (!Aset) { A.copy(Ai); Aset = true; } else A.slerp(Ai, 0.03);
+    } else if (!Aset) { A.identity(); Aset = true; }
+    pw.copy(sp).applyQuaternion(A); havePw = true; everTracked = true; slamState = 'ok';
+  } else {
+    slamState = everTracked ? 'lost' : 'init';
+    const dots = alva.getFramePoints(); ctx.fillStyle = '#fff';
+    for (const d of dots) ctx.fillRect(d.x, d.y, 2, 2);
+    if (slamState === 'init') sst(`Iniciando · ${dots.length} puntos · ${ms} ms. Mové el celular de costado, despacio, apuntando a cosas con detalle.`, 'bad');
+  }
+  if (slamNeedAlign && havePw) {
+    const q = ori ? gyroQuat() : qtmp.copy(A).multiply(sq);
+    const f = tmpV.set(0,0,-1).applyQuaternion(q);
+    yawDiff = homeYaw - Math.atan2(-f.x, -f.z); p0.copy(pw); slamNeedAlign = false;
+  }
+  qYaw.setFromAxisAngle(UP, yawDiff);
+  cam.quaternion.copy(qYaw).multiply(ori ? gyroQuat() : qtmp.copy(A).multiply(sq));
+  if (level) leveled(cam.quaternion);
+  if (havePw) cam.position.copy(pw).sub(p0).multiplyScalar(slamScale*scaleK).applyQuaternion(qYaw).add(homePos);
+  const cal = slamScale === 1 ? 'escala sin medir' : 'escala medida';
+  if (slamState === 'ok') sst(`${recording ? '● REC ' : ''}Rastreando · ${cal} · altura ${cam.position.y.toFixed(2)} m`, 'ok');
+  else if (slamState === 'lost') sst('Perdido: volvé a apuntar a lo que veías, despacio.', 'bad');
+}
+$('scen').onclick = () => { slamNeedAlign = true; };
+$('sout').onclick = stopSlam;
+$('srec').onclick = () => toggleRec();
+$('scal').onclick = () => {
+  if (!havePw) return say('Primero tiene que estar rastreando.');
+  if (!calA) { calA = pw.clone(); $('scal').textContent = 'Llegué'; say(`Caminá en línea recta ${$('caldist').value} m sin dejar de apuntar a cosas, y tocá Llegué.`, 8000); return; }
+  const d = Math.hypot(pw.x - calA.x, pw.z - calA.z), m = parseFloat($('caldist').value) || 1;
+  calA = null; $('scal').textContent = 'Medir escala';
+  if (d < 1e-4) return say('No se registró movimiento; probá de nuevo.');
+  slamScale = m/d; slamNeedAlign = true;
+  say(`Escala medida. Volviste a la posición inicial de la escena.`, 5000);
+};
+
 // ---------- dedo, joystick, altura ----------
 let look = null;
 vf.addEventListener('pointerdown', e => { look = {id: e.pointerId, x: e.clientX, y: e.clientY}; });
@@ -305,7 +400,7 @@ for (const [id, v] of [['up', 1], ['dn', -1]]) {
 
 // ---------- grabación: se guarda el recorrido; el video se arma después, sin saltos ----------
 let t = 0, recording = false, path = [], blob = null;
-const liveUI = on => { $('rec').classList.toggle('live', on); $('xrec').classList.toggle('live', on); if (!on) $('bar').style.width = '0'; };
+const liveUI = on => { for (const id of ['rec','xrec','srec']) $(id).classList.toggle('live', on); if (!on) $('bar').style.width = '0'; };
 function toggleRec(){ recording ? stopRec() : startRec(); }
 $('rec').onclick = toggleRec; $('xrec').onclick = toggleRec;
 function startRec(){ t = 0; path = []; recording = true; liveUI(true); }
@@ -413,9 +508,10 @@ function loop(time, frame){
     renderer.render(scene, cam);
     return;
   }
-  if (gyroOn && gyroOK && ori) { cam.quaternion.copy(qy.setFromAxisAngle(UP, yawOff).multiply(gyroQuat())); if (level) leveled(cam.quaternion); }
+  if (slam) slamStep(now);
+  else if (gyroOn && gyroOK && ori) { cam.quaternion.copy(qy.setFromAxisAngle(UP, yawOff).multiply(gyroQuat())); if (level) leveled(cam.quaternion); }
   else cam.rotation.set(pitch, yaw, 0, 'YXZ');
-  if (jv.x || jv.y || hv) {
+  if (!slam && (jv.x || jv.y || hv)) {
     cam.getWorldDirection(fwd); fwd.y = 0; fwd.normalize(); right.crossVectors(fwd, UP).normalize();
     cam.position.addScaledVector(fwd, -jv.y*1.6*dt).addScaledVector(right, jv.x*1.6*dt);
     cam.position.y = Math.max(0.1, cam.position.y + hv*0.9*dt);
